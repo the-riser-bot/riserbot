@@ -1,0 +1,320 @@
+# RiserBot 開發規劃
+
+> v0.7（2026-11-22）｜Raspberry Pi CM4 + Raspberry Pi OS Lite 64-bit｜Waveshare 5-DSI-TOUCH-A（原生 720×1280，橫放 1280×720）｜增高架外型
+
+## 1. 範圍
+
+v1 要做 F1 天氣顯示、F2 電腦控制、F3 日曆通知、F4 番茄鐘、F5 電腦狀態資訊、F6 擴充模組管理、F7 語言設定（繁體中文 / English）、F8 快速開啟應用程式，規格見 §5。
+
+暫緩：AI 語音助理（類似絕區零的 Fairy）、藍牙喇叭、擴充模組硬體本體。
+
+## 2. 架構
+
+```mermaid
+flowchart LR
+    subgraph PI["RiserBot（CM4）"]
+        UI["riserbot-ui<br/>Qt 6 QML"] <-->|"ws /ws/ui"| BE["riserbotd<br/>C + Mongoose"]
+    end
+    DESK["桌面端<br/>Avalonia"] <-->|"ws /ws/agent<br/>REST /api/*"| BE
+    BE -->|"WoL"| DESK
+    BE --> CLOUD["OpenWeather<br/>Google Calendar<br/>MS Graph"]
+    BE <-->|"USB 2.0 CDC"| MOD["STM32 模組"]
+```
+
+| 元件 | 技術 |
+|---|---|
+| riserbot-ui | Qt 6 Quick，QML View + C++ ViewModel（MVVM），eglfs |
+| riserbotd | C + Mongoose |
+| 桌面端 | C# Avalonia，Windows → Linux → macOS |
+| 模組韌體 | C/C++，STM32C071 |
+| 協定 | WebSocket + JSON，schema 放在 `02_Software_Riserbot/shared/contracts/` |
+
+設計原則：
+1. **riserbotd 是中樞**：UI 和桌面端都連到它。桌面端透過 mDNS（`riserbot.local`）主動連線，Pi 不需要固定 IP
+2. **PC 關機也能用**：天氣、日曆、番茄鐘、模組管理都在 Pi 上獨立運作
+3. **設定集中**：設定與密鑰存在 Pi 的 `/etc/riserbot/config.json`（權限 600），透過 `/api/config` 讀寫
+
+## 3. Pi 端
+
+### 3.1 執行環境
+- 螢幕：Waveshare 5-DSI-TOUCH-A，5 吋 IPS、原生 720×1280（**直式**）、最高 60 Hz，GT911 電容觸控（I2C、5 點），背光由軟體調整
+- 供電：螢幕由 GPIO 的 **5V / GND** 供電（4.75–5.3 V，電流需 ≥ 0.5 A，不足會無法啟動或顯示異常），**不是**由 DSI 供電；載板要引出 5V 與 GND 排針給它
+- 接線：Pi 5 / CM 系列用 22-pin FPC（200 mm），Pi 4B 用 15-pin 的 DSI-Cable-12cm；官方頁把 CM4 與 Pi5/CM5/CM3+ 寫在同一段通用說明，預設用 DSI1
+- `config.txt`（官方 wiki）：
+  ```
+  dtoverlay=vc4-kms-v3d
+  dtoverlay=vc4-kms-dsi-waveshare-panel-v2,5_0_inch_a      # DSI1；接 DSI0 在最後加 ,dsi0
+  ```
+- 橫放：`/boot/firmware/cmdline.txt` 最前面加 `video=DSI-1:720x1280e,rotate=90`（Pi 5 / CM5 名稱可能是 `DSI-2`）；觸控用 `/etc/udev/rules.d/99-waveshare-touch.rules` 設定旋轉矩陣，90° 為 `ENV{ID_INPUT_TOUCHSCREEN}=="1", ENV{LIBINPUT_CALIBRATION_MATRIX}="0 -1 1 1 0 0"`（180° / 270° 的矩陣見 wiki）。旋轉方向（90° 或 270°）依機構決定，需實機確認畫面與觸控一致
+- 背光：`/sys/class/backlight/*/brightness`（0–255，0 最暗），riserbotd 提供亮度與夜間調暗設定
+- Qt 以 `QT_QPA_PLATFORM=eglfs` 直接全螢幕輸出，觸控用 libinput，不需要桌面環境或 compositor
+- 套件：apt 安裝 Qt 6（qtbase、qtdeclarative、qtwebsockets、Quick Controls、Qt Linguist 工具）、`fonts-noto-cjk`、`avahi-daemon`
+- `riserbot-ui.service`、`riserbotd.service` 由 systemd 管理，當掉自動重啟
+
+### 3.2 riserbotd
+| 模組 | 職責 |
+|---|---|
+| http | REST：`/api/config`、`/api/status`、`/api/pair` |
+| ws_ui | 推送狀態給 UI、接收 UI 的操作 |
+| ws_agent | 桌面端配對驗證、指令轉送、heartbeat |
+| weather | 定時呼叫 OpenWeather、快取結果 |
+| calendar | 刷新 token、同步行程、排程提醒 |
+| pomodoro | 狀態機、計時、統計（SQLite） |
+| wol | 送 magic packet（UDP 廣播，port 9） |
+| config | 讀寫設定、驗證欄位、遮蔽密鑰 |
+| module_mgr | libudev 熱插拔、termios 序列通訊 |
+
+- 單執行緒 event loop（`mg_mgr_poll`），計時器用 `mg_timer_add`
+- TLS：mbedTLS（編譯時 `-DMG_TLS=MG_TLS_MBED`，連結 `libmbedtls`），CA 憑證用系統的 `/etc/ssl/certs/ca-certificates.crt`
+- JSON：先用 Mongoose 內建的 `mg_json_*`
+- Mongoose 是 GPLv2 / 商用雙授權，對外散布時要注意
+
+### 3.3 riserbot-ui（MVVM）
+| 層 | 內容 |
+|---|---|
+| View | `HomePage`（時間、天氣、下一個行程、番茄鐘）、`PcPage`、`CalendarPage`、`ModulesPage`、`SettingsPage`；SwipeView + 底部頁籤 |
+| ViewModel | `WeatherViewModel`、`CalendarViewModel`、`PcViewModel`、`PomodoroViewModel`、`ModuleListModel`；`Q_PROPERTY` + `NOTIFY` 公開狀態，`Q_INVOKABLE` 提供指令，`QML_ELEMENT` / `QML_SINGLETON` 註冊 |
+| Model | `RiserbotClient`：QWebSocket 連線、自動重連，依訊息 `type` 分派給 ViewModel |
+
+- 等比例顯示：以 854×480（16:9）為設計尺寸，根 Item 依 `min(寬/854, 高/480)` 縮放並置中；1280×720 時剛好放大 1.5 倍
+- 開發：PC 上用 Qt Creator 跑桌面版、連 mock 後端；部署到 Pi 時原生編譯或交叉編譯 aarch64
+
+## 4. 桌面端（Avalonia）
+
+```
+desktop/
+├─ RiserBot.Desktop/          系統匣、設定、配對、OAuth 授權
+├─ RiserBot.Agent.Core/       連線、協定、指令分派
+├─ RiserBot.Agent.Platform/   IVolume、IBrightness、IInput、IPower、ISystemInfo、IAppLauncher
+├─ RiserBot.Agent.Windows/
+├─ RiserBot.Agent.Linux/
+└─ RiserBot.Agent.MacOS/
+```
+
+| 功能 | Windows | Linux | macOS |
+|---|---|---|---|
+| 音量 | Core Audio | `wpctl` / `pactl` | CoreAudio |
+| 亮度 | DDC/CI（dxva2）、筆電 WMI | `ddcutil`、`/sys/class/backlight` | 內建螢幕；外接 DDC 有限 |
+| 快捷鍵 | SendInput | X11 XTest；Wayland 用 uinput | CGEvent（需「輔助使用」權限） |
+| 關機、睡眠 | `shutdown`、SetSuspendState | `systemctl` | `pmset` |
+| 硬體狀態 | LibreHardwareMonitorLib（需管理員權限） | `/proc`、`/sys/class/hwmon` | 基本資訊 |
+
+```mermaid
+sequenceDiagram
+    participant D as 桌面端
+    participant P as riserbotd
+    participant S as Pi 螢幕
+    D->>P: POST /api/pair/request {device_name}
+    P->>S: 顯示 6 位數配對碼
+    D->>P: POST /api/pair/confirm {code}
+    P-->>D: {agent_token}
+    D->>P: WS /ws/agent（帶 agent_token）
+    loop 每秒
+        D->>P: status {cpu, gpu, ram, disk, net}
+    end
+    P->>D: command {type: volume.set, value: 40}
+    D-->>P: result {ok}
+```
+
+## 5. 功能規格
+
+### F1 天氣顯示（OpenWeather）
+- 使用免費方案的 Current Weather + 5 Day / 3 Hour Forecast；需要逐時或 8 天預報時再改 One Call API 3.0（每天 1,000 次免費，需綁卡）
+- 每 15 分鐘更新；斷網時顯示快取資料與更新時間
+- 設定：API key、經緯度、`units=metric`、`lang=zh_tw`
+
+### F2 電腦控制
+- 開機：Pi 發送 WoL（需要 PC 的 MAC 與廣播位址）
+- 關機／睡眠／重開機、音量、亮度、快捷鍵：桌面端執行；關機類動作要在 Pi 上二次確認；快捷鍵巨集定義在 Pi 的設定中
+- 開機狀態：以桌面端連線與 heartbeat 判斷，離線時輔以 ICMP ping
+- WoL 前置條件：BIOS 與網卡開啟 WoL、Windows 關閉「快速啟動」、建議有線網路
+
+```mermaid
+flowchart TD
+    A["按下開機"] --> B{"桌面端在線?"}
+    B -->|是| Z["已開機"]
+    B -->|否| C["送出 WoL"]
+    C --> D{"90 秒內連上?"}
+    D -->|是| Z
+    D -->|否| E{"重試未滿 3 次?"}
+    E -->|是| C
+    E -->|否| F["開機失敗<br/>檢查 BIOS WoL / 有線網路"]
+```
+
+### F3 日曆通知（Google Calendar API + Microsoft Graph）
+riserbotd 直接呼叫 API；token 與 client secret 只存在 Pi。同步今天起 7 天，每 5 分鐘一次，合併所有行事曆。提醒在事件前 N 分鐘跳 toast 加提示音，桌面端在線時也發系統通知。
+
+**Google**（OAuth 2.0 網頁應用程式，參考格安架網站教學）
+1. Cloud Console 建立專案 → 啟用 Google Calendar API
+2. OAuth 同意畫面：使用者類型「外部」→ 發布為「正式版」（測試中的 refresh token 很快過期）
+3. 建立 OAuth 用戶端 ID（網頁應用程式），重新導向 URI 填 `http://localhost:53682/oauth/google/callback`
+4. Client ID、Client Secret 填進 RiserBot 設定
+5. scope：`calendar.events.readonly`；API：`GET /calendar/v3/calendars/{id}/events?timeMin&timeMax&singleEvents=true&orderBy=startTime`
+
+Google 不接受 `.local` 或非 HTTPS 的重新導向 URI，所以授權由桌面端在 localhost 接收 code，再交給 Pi 換 token。只有第一次連結需要桌面端。
+
+```mermaid
+sequenceDiagram
+    participant D as 桌面端
+    participant G as Google OAuth
+    participant P as riserbotd
+    P->>D: oauth.google.start {client_id, scope, state}
+    D->>G: 瀏覽器授權（redirect=localhost:53682）
+    G-->>D: code
+    D->>P: oauth.google.code {code, state}
+    P->>G: code + client_secret
+    G-->>P: access + refresh token
+```
+
+**Outlook**（Microsoft Graph，device code flow）
+1. Entra 系統管理中心 → 應用程式註冊，帳戶類型含個人 Microsoft 帳戶
+2. 啟用「允許公用用戶端流程」；權限 `Calendars.Read`、`offline_access`
+3. Pi 螢幕顯示驗證碼，使用者到 microsoft.com/devicelogin 輸入，不需要桌面端
+4. API：`GET /me/calendarView?startDateTime&endDateTime`
+
+### F4 番茄鐘
+- 狀態機在 riserbotd；預設 25 / 5 / 15 分鐘，每 4 輪長休，時間可設定
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Focus: 開始
+    Focus --> Paused: 暫停
+    Paused --> Focus: 繼續
+    Focus --> ShortBreak: 結束 (第 1-3 輪)
+    Focus --> LongBreak: 結束 (第 4 輪)
+    ShortBreak --> Focus: 結束
+    LongBreak --> Idle: 結束
+    Focus --> Idle: 停止
+```
+
+### F5 電腦狀態資訊
+- 桌面端每秒回報 CPU/GPU 負載與溫度、RAM、磁碟、網路速率
+- UI 保留最近 60 秒畫 sparkline；離線時顯示開機按鈕
+
+### F6 擴充模組管理（USB 2.0）
+- 模組 MCU：STM32C071（Cortex-M0+ 48 MHz、128 KB flash、24 KB RAM、免晶振 USB FS、內建 USB DFU bootloader）；開發期用 Nucleo-C071RB
+- udev 規則依 VID/PID 建立 `/dev/riserbot/module-N`
+- 協定：CDC-ACM，COBS + CRC16；訊息 `HELLO`、`GET`、`SET`、`EVENT`、`PING`
+- 韌體更新：DFU 模式 + `dfu-util`
+
+```mermaid
+sequenceDiagram
+    participant M as STM32 模組
+    participant MM as module_mgr
+    participant UI as riserbot-ui
+    M->>MM: 插入（udev add）
+    MM->>M: HELLO request
+    M-->>MM: HELLO{type, fw_ver, caps}
+    MM->>UI: module.attached
+    loop 每 2 秒
+        MM->>M: PING
+        M-->>MM: PONG
+    end
+    M->>MM: 拔除（udev remove）
+    MM->>UI: module.detached
+```
+
+### F7 語言設定（繁體中文 / English）
+- 設定值 `locale`：`zh_TW`（預設）或 `en`，存在 Pi 的 `config.json`；Pi 設定頁和桌面端都能切換，切換後立即生效、不需重開
+- riserbotd 改變 `locale` 時廣播 `config.locale_changed` 給 UI 與桌面端
+- 後端不產生顯示文字：只送狀態碼與數值，翻譯一律在 UI 端做；唯一例外是 OpenWeather 的天氣描述，呼叫時帶 `lang=zh_tw` 或 `lang=en`，切換後立即重新抓取
+- 日曆事件標題照原文顯示，不翻譯
+
+**riserbot-ui（Qt）**
+- 字串一律用 `qsTr()`；翻譯檔 `i18n/riserbot_zh_TW.ts`、`riserbot_en.ts`，用 `lupdate` / `lrelease` 產生 `.qm`
+- `LocaleManager`（C++ singleton）載入對應 `QTranslator` 後呼叫 `QQmlEngine::retranslate()`，畫面即時更新
+- 日期、時間、數字用 `QLocale` 格式化（例如 `11月22日 週日` / `Sun, Nov 22`）
+- 字型：Pi OS Lite 沒有中文字型，需安裝 `fonts-noto-cjk`，QML 統一指定 Noto Sans CJK TC
+- 版面：英文字串通常較長，按鈕與標籤要預留寬度或用 `elide`，兩種語言都要在 854×480 / 1280×720 上檢查
+
+**桌面端（Avalonia）**
+- 字串放在 `Resources/Strings.resx`、`Strings.en.resx`，切換時更新 `CultureInfo.CurrentUICulture` 並通知綁定重新取值
+- 預設跟隨 Pi 的 `locale`，也可以在桌面端單獨覆寫
+
+```mermaid
+sequenceDiagram
+    participant U as 使用者
+    participant UI as riserbot-ui
+    participant P as riserbotd
+    participant D as 桌面端
+    U->>UI: 設定頁選 English
+    UI->>P: PUT /api/config {locale: en}
+    P->>P: 寫入 config.json、重新抓天氣（lang=en）
+    P-->>UI: config.locale_changed {en}
+    P-->>D: config.locale_changed {en}
+    UI->>UI: 載入 riserbot_en.qm → retranslate()
+    D->>D: CurrentUICulture = en
+```
+
+### F8 快速開啟應用程式（計算機、Steam、Discord…）
+- Pi「Apps」頁一格一個應用程式，點一下就在 PC 上開啟；PC 關機時整頁停用並提示
+- **清單與真實路徑只存在桌面端**（`%APPDATA%/RiserBot/launcher.json`）：桌面端只把 `{id, name, icon}` 發布給 Pi，Pi 只回傳 `id`。Pi 被入侵也無法叫 PC 執行任意指令
+- 桌面端「快速開啟」設定頁（Avalonia）：
+  - 預設範本：計算機、記事本、瀏覽器、Steam、Discord、Spotify…，依系統偵測是否已安裝，一鍵加入
+  - 自訂：選檔案（`.exe` / `.lnk` / macOS `.app` / Linux `.desktop`）或輸入 URI（`steam://open/main`），可設引數、顯示名稱、圖示（從 `icons/` 挑，同 Pi 用的 SVG 名稱）
+  - 拖曳排序、刪除；上限 24 個；變更後立即送出 `launcher.catalog`
+  - 「立即測試」按鈕，讓使用者確認路徑正確
+- 桌面端系統匣選單也列出同一份清單，PC 前也能一鍵開啟（與 Pi 共用）
+- 啟動方式：Windows `ShellExecute`（支援 URI 與 `.lnk`）；Linux `gtk-launch` / `xdg-open`；macOS `open -a`。已在執行的程式由系統決定是否帶到前景
+- 只啟動清單內的項目；未知 `id` 回 `unknown_id`；桌面端離線時 Pi 不顯示這頁的可點狀態
+- 訊息見 `shared/contracts/launcher.schema.json`
+
+```mermaid
+sequenceDiagram
+    participant D as 桌面端
+    participant P as riserbotd
+    participant UI as riserbot-ui
+    D->>P: launcher.catalog {apps:[{id,name,icon}]}
+    P->>UI: launcher.catalog
+    UI->>P: app.launch {id: "steam"}
+    P->>D: app.launch {id: "steam"}
+    D->>D: 依 id 查本機路徑並啟動
+    D-->>P: app.launch.result {id, ok}
+    P-->>UI: app.launch.result
+```
+
+## 6. 里程碑
+
+```mermaid
+flowchart LR
+    M0["M0 環境"] --> M1["M1 骨架 + 番茄鐘 + 多語系"]
+    M1 --> M2["M2 桌面端 Windows"]
+    M2 --> M3["M3 WoL"]
+    M1 --> M4["M4 天氣"]
+    M2 --> M5["M5 日曆"]
+    M1 --> M6["M6 模組框架"]
+    M2 --> M7["M7 桌面端 Linux / macOS"]
+    M3 --> M8["M8 硬體整合"]
+    M4 --> M8
+    M5 --> M8
+    M6 --> M8
+```
+
+| 階段 | 驗收條件 |
+|---|---|
+| M0 | DSI 螢幕與觸控正常，開機自動以 eglfs 啟動 QML 測試畫面 |
+| M1 | UI 與 riserbotd 雙向溝通，`/api/config` 可讀寫，番茄鐘可用，中英文可即時切換 |
+| M2 | Windows 桌面端完成配對，狀態即時更新，音量、亮度、快捷鍵、關機、快速開啟應用程式可用 |
+| M3 | PC 關機狀態下可從 RiserBot 開機 |
+| M4 | 顯示目前天氣與預報，斷網時顯示快取 |
+| M5 | Google 與 Outlook 行程顯示並提醒，PC 關機時仍同步 |
+| M6 | Nucleo-C071 插拔可識別、可下指令、可 DFU 更新 |
+| M7 | Linux 桌面端完整，macOS 基本可用 |
+| M8 | 裝進增高架後全部功能正常 |
+
+## 7. 待決事項
+- [ ] 螢幕橫放的旋轉方向（90° 或 270°，決定 `rotate=` 與觸控矩陣）；載板是否引出 5V / GND 給螢幕供電
+
+已決：螢幕 Waveshare 5-DSI-TOUCH-A、TLS 用 mbedTLS、模組 MCU 用 STM32C071。
+
+## 參考
+- Qt for Embedded Linux：https://doc.qt.io/qt-6/embedded-linux.html
+- Waveshare 5-DSI-TOUCH-A：https://www.waveshare.com/5-dsi-touch-a.htm ／ Wiki：https://www.waveshare.com/wiki/5-DSI-TOUCH-A
+- 如何將 Google 行事曆 API 串接整合（格安架網站）：https://blog.geandesignstudio.com/how-google-calendar-api-integration/
+- Google OAuth 用戶端與重新導向 URI 規則：https://support.google.com/cloud/answer/15549257
+- Google Calendar API scopes：https://developers.google.com/calendar/api/auth
+- OpenWeather API：https://openweathermap.org/api
+- Mongoose：https://github.com/cesanta/mongoose
+- Qt 國際化（qsTr、lupdate、lrelease）：https://doc.qt.io/qt-6/internationalization.html
+- STM32C071 datasheet：https://st.com/resource/en/datasheet/stm32c071g8.pdf

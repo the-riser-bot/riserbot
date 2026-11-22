@@ -1,0 +1,63 @@
+# Build output
+build/
+build-*/
+out/
+bin/
+obj/
+CMakeUserPresets.json
+CMakeLists.txt.user*
+*.o
+*.obj
+*.elf
+*.map
+
+# Qt
+*.qmlc
+*.jsc
+*.qm
+.qmlls.ini
+.rcc/
+.moc/
+.uic/
+
+# .NET / Avalonia
+.vs/
+*.user
+*.suo
+publish/
+
+# STM32 / embedded
+.settings/
+Debug/
+Release/
+
+# Python (console tools)
+__pycache__/
+*.pyc
+.venv/
+
+# KiCad
+*-backups/
+*.kicad_prl
+fp-info-cache
+_autosave-*
+*.bak
+
+# Secrets and local config
+config.json
+.env
+*.pem
+*.key
+secrets/
+
+# Screenshots from dev scripts
+shot*.png
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Claude Code local
+.claude/settings.local.json

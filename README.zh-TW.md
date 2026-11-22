@@ -1,0 +1,58 @@
+# RiserBot
+
+[English](README.md) | 繁體中文
+
+以 Raspberry Pi CM4 為核心的螢幕增高架型桌面助手。
+目錄結構參考 [binbot](https://github.com/deng-weihong/binbot)，詳細規劃見 [plan.md](docs/plan.md)。
+
+## 功能（v1）
+- **天氣顯示**：OpenWeather，提供目前天氣與 5 天預報
+- **電腦控制**：Wake-on-LAN 開機；關機、音量、亮度、快捷鍵透過桌面端執行
+- **日曆通知**：Pi 直接串接 Google Calendar API（OAuth 2.0 網頁應用程式）與 Microsoft Graph（device code flow）
+- **番茄鐘**：專注、休息循環與統計
+- **電腦狀態資訊**：CPU/GPU/RAM/磁碟/網路
+- **語言設定**：繁體中文 / English，Pi 與桌面端即時切換
+- **擴充模組管理**：USB 2.0 熱插拔、識別、DFU 更新（STM32C071）
+
+### 暫緩
+- AI 語音助理（類似絕區零的 Fairy）
+- 藍牙喇叭
+- 擴充模組硬體本體
+
+## 系統架構
+```mermaid
+flowchart LR
+    subgraph PI["RiserBot（Raspberry Pi OS Lite）"]
+        UI["riserbot-ui<br/>Qt 6 QML（MVVM）"] <-->|"WebSocket"| BE["riserbotd<br/>C + Mongoose"]
+    end
+    DESK["RiserBot.Desktop<br/>Avalonia（Win/Linux/macOS）"] <-->|"WebSocket /ws/agent"| BE
+    BE -->|"WoL"| DESK
+    BE --> CLOUD["OpenWeather<br/>Google / MS Graph"]
+    BE <-->|"USB 2.0"| MOD["STM32 擴充模組"]
+```
+
+## 技術選型
+| 部分 | 技術 |
+|---|---|
+| Pi 前端 | Qt 6 Quick：QML View + C++ ViewModel（MVVM），eglfs |
+| 螢幕 | [Waveshare 5-DSI-TOUCH-A](https://www.waveshare.com/5-dsi-touch-a.htm)（5 吋 IPS，原生 720×1280 直式，橫放使用 1280×720；GT911 電容觸控 5 點；GPIO 5V 供電），UI 以 854×480 等比例縮放 |
+| Pi 後端 | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS（HTTP、WebSocket、HTTPS client、UDP） |
+| 桌面端 | C# [Avalonia UI](https://avaloniaui.net/)，跨平台系統匣程式 |
+| 模組韌體 | C/C++，STM32C071 |
+| 協定 | WebSocket + JSON（`02_Software_Riserbot/shared/contracts/`） |
+
+## 目錄
+| 目錄 | 內容 |
+|---|---|
+| `00_Image/` | 渲染圖、實機照片、架構圖 |
+| `01_3D_MD_ME_Riserbot/` | 機構設計（MD：3D 模型／ME：工程圖、材料） |
+| `02_Software_Riserbot/` | `device/`（backend、ui、system）、`desktop/`、`shared/`、`modules/` |
+| `03_Hardware_Riserbot/` | 載板、Hub、電源、pogo 介面、BOM |
+
+## 執行環境
+- Raspberry Pi OS Lite 64-bit（不需要桌面環境）
+- 套件：Qt 6（qtbase、qtdeclarative、qtwebsockets）、`avahi-daemon`；不需要 Wayland compositor
+- 桌面端：.NET + Avalonia，Windows 10/11 優先
+
+## 開發進度
+見 [plan.md](docs/plan.md) 第 6 節里程碑（M0–M8）。
