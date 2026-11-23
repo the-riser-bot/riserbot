@@ -99,13 +99,14 @@
 **Interfaces:**
 - Consumes: `Palette.palettes[accentName][dark ? "dark" : "light"]`（Task 2）。
 - Produces（`Theme`，全部 `readonly property color` 除非註明）：
+  - **命名修正（執行時發現）：** QML 把 `onX` 形式的屬性名當成 signal handler，`Theme.onSurface` 會是黑色。所有 M3「on-」角色在 `Theme` 改名為 `ink*`：`inkPrimary inkPrimaryContainer inkSecondaryContainer inkError inkErrorContainer inkSurface inkSurfaceVariant`（`onSecondary`、`onTertiary` 未在 `Theme` 暴露）。後續 task 文字中的 `onPrimary` 等一律讀作對應的 `ink*`。`Palette.js` 內的鍵維持 M3 原名。
   - M3 角色：`primary onPrimary primaryContainer onPrimaryContainer secondary secondaryContainer onSecondaryContainer tertiary error onError errorContainer onErrorContainer surface surfaceContainerLow surfaceContainer surfaceContainerHigh surfaceContainerHighest onSurface onSurfaceVariant outline outlineVariant`，加 `scrim`（`Qt.rgba(0,0,0,0.32)`，放在 `Theme.qml` 內，lint 豁免）。
   - 形狀 `readonly property int`：`shapeXs 4, shapeSm 8, shapeMd 12, shapeLg 16, shapeXl 28, shapeFull 999`。
   - 字級 `int`：`labelS 11, labelM 12, labelL 14, bodyM 14, bodyL 16, titleM 16, titleL 22, headlineS 24`。
   - 狀態 / 動畫：`real statePressed 0.10, stateDisabled 0.38`；`int durShort 100, durMedium 250`；`var easeStandard: [0.2, 0, 0, 1, 1, 1]`（用於 `easing.type: Easing.BezierSpline; easing.bezierCurve`）。
   - 舊名稱別名（保留，值改為 M3 角色）：`accent = primary`、`accentInk = onPrimary`、`bg = surface`、`panel = surfaceContainer`、`panelHi = surfaceContainerHigh`、`line = outlineVariant`、`text = onSurface`、`textDim = onSurfaceVariant`、`red = error`、`cyan = tertiary`；`orange` 保留為警告色（暗 `#FF7A1A` / 亮 `#D95A00`，不變）。`swatches` 的 `name` 與 `preview` 保留供 `ColorSwatches` 使用，移除 `dark` / `light` 欄位。
   - 保留不變：`dark`、`isNight`、`gap`、`pad`、`statusBarH`、`insetTop`、`insetBottom`、`railW`、`touchMin`、`accentName`、`accentLabel()`、`fontXs/Sm/Md/Lg`（值不變，仍被大量使用，Task 10 才收斂）。
-- Produces（`Main.qml`）：stage `Item` 上設定 `Material.theme`、`Material.accent`、`Material.primary`（= `Theme.primary`）、`Material.background`（= `Theme.surface`）、`Material.foreground`（= `Theme.onSurface`），子樹自動繼承。**設在 stage 而非根 `Window`**（Window 上的附加屬性傳遞未驗證）；`Window.color` 改 `Theme.surface`。
+- Produces（`Main.qml`）：stage `Item` 上設定 `Material.theme`、`Material.accent`、`Material.primary`（= `Theme.primary`）、`Material.background`（= `Theme.surface`）、`Material.foreground`（= `Theme.inkSurface`），子樹自動繼承。**設在 stage 而非根 `Window`**（Window 上的附加屬性傳遞未驗證）；`Window.color` 改 `Theme.surface`。
 
 - [ ] **Step 1:** 改 `Theme.qml`：`import "Palette.js" as Palette`（相對路徑）；`readonly property var roles: Palette.palettes[accentName][dark ? "dark" : "light"]`；其餘角色逐一綁 `roles.<key>`。`accentName` 找不到時退回 `"yellow"`（沿用現行預設行為）。
 - [ ] **Step 2:** `main.cpp` 改樣式；`Main.qml` 加 `import QtQuick.Controls.Material`，設定 stage 的 Material 屬性，刪除 `import QtQuick.Effects`。
@@ -122,10 +123,10 @@
 - Modify: `UI/CMakeLists.txt`（移除兩條）、`UI/qml/Main.qml`（移除 `BackgroundCollage {}` 與其背景 `Rectangle`；狀態列）
 
 **Interfaces:**
-- Consumes: Task 3 的 `Theme.surface`、`Theme.onSurface`、`Theme.onSurfaceVariant`、`Theme.primary`、`Theme.orange`（警告色）。
+- Consumes: Task 3 的 `Theme.surface`、`Theme.inkSurface`、`Theme.inkSurfaceVariant`、`Theme.primary`、`Theme.orange`（警告色）。
 
 - [ ] **Step 1:** 刪檔與 CMake 條目；stage 背景改 `Theme.surface`。
-- [ ] **Step 2:** `Main.qml` 狀態列：底色 `Theme.surface`（不透明）、時間 `Theme.onSurface`、日期 `Theme.onSurfaceVariant`、四個圖示（menu、Wi-Fi、LAN、PC）顏色 `Theme.onSurface`，選單開啟時 `Theme.primary`，訊號弱 `Theme.orange`；移除所有 `"#ffffff"` 與 `Qt.rgba(0,0,0,0.78)`。
+- [ ] **Step 2:** `Main.qml` 狀態列：底色 `Theme.surface`（不透明）、時間 `Theme.inkSurface`、日期 `Theme.inkSurfaceVariant`、四個圖示（menu、Wi-Fi、LAN、PC）顏色 `Theme.inkSurface`，選單開啟時 `Theme.primary`，訊號弱 `Theme.orange`；移除所有 `"#ffffff"` 與 `Qt.rgba(0,0,0,0.78)`。
 - [ ] **Step 3:** `Card.qml` 的 `Qt.alpha(Theme.panel, 0.9)` 改不透明（拼貼已移除，不需要透出）。
 - [ ] **Step 4:** build 後 `.\scripts\check.ps1 -Quick`，預期通過；目視淺色首頁：狀態列文字與圖示清楚可見。
 - [ ] **Step 5:** 提交。
@@ -183,7 +184,7 @@
 - Modify（因 `tagColor` 改名）: `UI/qml/components/PcCard.qml`、`PomodoroCard.qml`、`ConfirmDialog.qml`（之後 Task 8 會整個重寫，這裡只改名）、`UI/qml/pages/PcPage.qml`
 
 **Interfaces:**
-- `Card`：保留 `title`、`headerContent`、`default` 內容 alias、`body`、`clickable`、`signal clicked()`；`tagColor` 改名 `titleColor: color`（預設 `Theme.onSurfaceVariant`）；新增 `property color fillColor: Theme.surfaceContainer`、`property int radius: Theme.shapeMd`。外觀：填色圓角矩形，無邊框，標題為 `titleM` 級文字（`Font.Medium`）顯示在內容區上方（取代彩色標籤方塊）；`clickable` 時按壓疊 `Theme.onSurface` 10% state layer（`Theme.statePressed`）。內容區位置規則（左右 `Theme.pad`、頂部在標題下方）保持不變，使現有頁面不需要調整座標。
+- `Card`：保留 `title`、`headerContent`、`default` 內容 alias、`body`、`clickable`、`signal clicked()`；`tagColor` 改名 `titleColor: color`（預設 `Theme.inkSurfaceVariant`）；新增 `property color fillColor: Theme.surfaceContainer`、`property int radius: Theme.shapeMd`。外觀：填色圓角矩形，無邊框，標題為 `titleM` 級文字（`Font.Medium`）顯示在內容區上方（取代彩色標籤方塊）；`clickable` 時按壓疊 `Theme.inkSurface` 10% state layer（`Theme.statePressed`）。內容區位置規則（左右 `Theme.pad`、頂部在標題下方）保持不變，使現有頁面不需要調整座標。
 - `NavRail`：`model: [{icon, label}]`、`currentIndex`、`signal activated(int)` 不變。外觀：`Theme.surface` 底；每格高 `height / model.length`；選中項在圖示後方畫 48×28 的 `Theme.secondaryContainer` 全圓角 pill，圖示 `onSecondaryContainer`，標籤 `onSurface`；未選中圖示與標籤 `onSurfaceVariant`；標籤 `labelS`、`elide: Text.ElideRight`、寬度不超過 `Theme.railW`（Review Focus 4）。
 
 - [ ] **Step 1:** `Card.qml` 重寫上述外觀；`titleColor` 取代 `tagColor`，同時把四個呼叫端（`PcCard`、`PomodoroCard`、`PcPage`、`ConfirmDialog`）的 `tagColor:` 改為 `titleColor:`（PcCard / PcPage：上線 `Theme.accent`、離線 `Theme.textDim`；Pomodoro：沿用原 `mainColor` 邏輯；ConfirmDialog 先給 `Theme.error`）。
@@ -243,7 +244,7 @@
 
 **Interfaces:** 無新介面；全部消費前面 task 的 `Theme` 角色。
 
-- [ ] **Step 1:** 逐頁處理：把仍使用舊 token 的地方改為 M3 角色名稱（`Theme.panel` → `Theme.surfaceContainer`、`Theme.text` → `Theme.onSurface`、`Theme.textDim` → `Theme.onSurfaceVariant`、`Theme.line` → `Theme.outlineVariant` 等）；字級改用 `labelS … headlineS`；寫死的圓角 / 邊框（`strokeWidth: 2`）改 `Theme.shape*` 與無邊框；清單 / 卡片內的分隔線只保留必要的。改完後 `Theme.bg / panel / panelHi / line / text / textDim / accent / accentInk / fontXs…fontLg` 這些別名若已無人使用就從 `Theme.qml` 移除（`grep` 確認）。
+- [ ] **Step 1:** 逐頁處理：把仍使用舊 token 的地方改為 M3 角色名稱（`Theme.panel` → `Theme.surfaceContainer`、`Theme.text` → `Theme.inkSurface`、`Theme.textDim` → `Theme.inkSurfaceVariant`、`Theme.line` → `Theme.outlineVariant` 等）；字級改用 `labelS … headlineS`；寫死的圓角 / 邊框（`strokeWidth: 2`）改 `Theme.shape*` 與無邊框；清單 / 卡片內的分隔線只保留必要的。改完後 `Theme.bg / panel / panelHi / line / text / textDim / accent / accentInk / fontXs…fontLg` 這些別名若已無人使用就從 `Theme.qml` 移除（`grep` 確認）。
 - [ ] **Step 2:** 日曆頁：事件來源色點（Google vs 其他）改用 `primary` / `tertiary`；天氣頁：頁面標題與卡片標題的層次符合 `titleL` / `titleM`。
 - [ ] **Step 3:** build + `.\scripts\check.ps1`，預期通過（含 `--size 1280x720` 首頁）。
 - [ ] **Step 4:** 目視全部截圖（七頁 × dark / light × zh_TW / en，首頁 × 9 accent）；逐張找：文字被裁切、元素重疊、對比不足、殘留舊風格（硬邊矩形、彩色標籤）。發現的問題在本 task 內修掉。
