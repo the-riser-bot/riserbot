@@ -7,7 +7,7 @@
 需求：Qt 6.5+（已用 6.8.3 MinGW 64-bit 驗證）、Qt 附的 CMake 與 Ninja。預設路徑 `C:\Compiler\Qt`，不同請設 `RISERBOT_QT_ROOT` / `RISERBOT_QT_VER`。
 
 ```powershell
-cd 02_Software_Riserbot\device\ui
+cd 0| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |_Software_Riserbot\device\ui
 .\scripts\dev.ps1                       # 建置並執行
 .\scripts\dev.ps1 --lang en --page 1    # 參數直接接在後面
 .\scripts\dev.ps1 -NoRun                # 只建置
@@ -20,14 +20,14 @@ cd 02_Software_Riserbot\device\ui
 |---|---|
 | `--lang zh_TW\|en` | 語言（預設 zh_TW） |
 | `--page 0-6` / `--section 0-6` | 起始頁 / 直接進設定分類 |
-| `--dialog 1\|2\|3` | 開範例浮層（選擇、確認、快捷選單） |
+| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |\|2\|3` | 開範例浮層（選擇、確認、快捷選單） |
 | `--theme dark\|light\|auto`、`--accent <色名>`、`--remind <分>` | 只影響這次執行 |
 | `--offline`、`--lan`、`--focus` | mock：PC 關機 + 斷網、插網路線、開始番茄鐘 |
 | `--fullscreen`、`--screenshot <png>` | 全螢幕；存圖後離開 |
 
-快捷鍵（mock）：`F11` 全螢幕、`Esc` 還原、`Ctrl+L` 語言、`Ctrl+O` PC 開 / 關機、`Ctrl+N` 斷網、`Ctrl+E` 插拔網路線、`Ctrl+M` 插拔模組。
+快捷鍵（mock）：`F11` 全螢幕、`Esc` 還原、`Ctrl+L` 語言、`Ctrl+O` PC 開 / 關機、`Ctrl+N` 斷網、`Ctrl+E` 插拔網路線、`Ctrl+M` 插拔左側模組、`Ctrl+Shift+M` 插拔右側模組。
 
-## 2. 分層（MVVM）
+## | `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |. 分層（MVVM）
 
 ```
 qml/  View（Pi 與 PC 共用）            import RiserBot
@@ -50,12 +50,12 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 
 | 索引 | 頁面 | 重點 |
 |---|---|---|
-| 0 | 首頁 | 四窗：左上今日天氣（右上小按鈕重新整理）、右上 PC 狀態、左下番茄鐘、右下快速啟動前 3 個 App。左欄窄、右欄寬（2:3）。點窗口進對應頁：天氣 → 天氣頁、PC → 電腦頁、番茄鐘 → 設定 > 番茄鐘、快速啟動 → 應用頁 |
+| 0 | 首頁 | 四窗：左上今日天氣（右上小按鈕重新整理）、右上 PC 狀態、左下番茄鐘、右下快速啟動前 3 個 App。左欄窄、右欄寬（| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |:3）。點窗口進對應頁：天氣 → 天氣頁、PC → 電腦頁、番茄鐘 → 設定 > 番茄鐘、快速啟動 → 應用頁 |
 | 1 | 天氣 | 左：今日天氣（置中）+ 重新整理；右：未來 5 天（狀況、最低 / 最高、溫差條） |
-| 2 | 電腦 | 狀態曲線；音量、亮度、巨集；睡眠 / 重新啟動 / 關機（依「確認電源操作」先確認） |
+| | `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） | | 電腦 | 狀態曲線；音量、亮度、巨集；睡眠 / 重新啟動 / 關機（依「確認電源操作」先確認） |
 | 3 | 應用 | 快速啟動（只送 id，實際路徑在桌面端） |
 | 4 | 日曆 | 7 天行程，依日期分組 |
-| 5 | 模組 | 已連接模組、韌體更新 |
+| 5 | 模組 | 左、右兩個大按鈕對應兩個擴充模組槽，未插入則不可按；點入跳出變暗浮層（`ModuleDialog.qml`）進行韌體更新 |
 | 6 | 設定 | Android 式：分類清單 → 子頁（天氣、日曆與通知、番茄鐘、電腦、外觀、系統、關於） |
 
 - **頂列**：左 = 快捷選單（開機 / 關機 / 重新啟動 / 登出 / 鎖定）；中 = 時鐘 + 日期；右 = 同一個外框內的 Wi-Fi（或 LAN）與 PC 圖示（PC 在線時亮燈、開機中閃爍）。
@@ -67,8 +67,9 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 ## 4. 視覺與資源
 
 - **主題**（`qml/theme/Theme.qml`）：外觀 > 模式 暗 / 亮 / 自動（跟系統設定的夜間時段）；主題色 9 色 = 紅橙黃綠藍靛紫 + 白 + 黑（白、黑會依模式變灰以免和背景同色）；預設亮色 + 藍。
-- **字體**（`fonts/`，建置時複製到 exe 旁）：內文 Google Sans Flex（OFL 1.1，可變字型；中文 fallback 系統 Noto Sans TC，Pi 需 `apt install fonts-noto-cjk`）；時鐘、CPU/GPU 數值、天氣數字 Monobloco（`NumText`，它在行框裡偏低，已用 bottomPadding 補償）；圖示 Font Awesome Free 6.5.2 solid（字型 OFL、圖示 CC BY 4.0）。授權檔在 `fonts/licenses/`。全部正體標準字重。
-- **圖示**：`Icon.qml` 內有「自訂名稱 → Font Awesome 字元碼」對照表，頁面只寫 `name: "home"`；`wifi-0..3` 依訊號層級填色、`lan` 為有線。要加圖示：在對照表加一行即可。
+- **字體**（`fonts/`，建置時複製到 exe 旁）：內文 Google Sans Flex（OFL 1.1，可變字型；中文 fallback 系統 Noto Sans TC，Pi 需 `apt install fonts-noto-cjk`）；全部文字（含數字）統一用此字型，已移除 Monobloco 像素字體；圖示 Font Awesome Free 6.5.| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） | solid（字型 OFL、圖示 CC BY 4.0）。授權檔在 `fonts/licenses/`。全部正體標準字重。
+- **全螢幕排版與換頁**：頁面填滿 800×480（左側讓出導覽列），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮（避開狀態列）。頂端為 Android 風格狀態列（`Theme.statusBarH` 3| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |px，深色半透明黑 `rgba(0,0,0,0.78)` 底、白色字）：左 = 快捷功能按鈕、時鐘、日期，右 = Wi-Fi／LAN（點開設定 > 系統）、PC 狀態（亮 = 線上、閃爍 = 喚醒中、暗 = 關機；點開 PC 頁）。左側為垂直圖示導覽列 `NavRail.qml`（寬 `Theme.railW` 56px，位於狀態列下方，深色半透明底，七頁圖示等分高度，由上到下為 行事曆、天氣、Apps、主畫面（預設頁，index 3）、電腦資訊、模組、設定，目前頁以強調色亮起，點圖示以最短路徑跳頁）；頁面由 `LoopPages.qml` 承載於導覽列右側，上下滑動切頁並循環（最後一頁往下接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁），已取消底邊上滑的頁面選單與頁面點。左上快捷功能 `QuickMenu.qml` 維持原本的直式下拉清單。
+- **圖示**：`Icon.qml` 內有「自訂名稱 → Font Awesome 字元碼」對照表，頁面只寫 `name: "home"`；`wifi-0..3` 以圓點加三道弧線自繪，亮到對應訊號層級、其餘弧線變暗（0 級全暗並加斜線），`lan` 為有線。要加圖示：在對照表加一行即可。
 - **多語系**：QML 字串用英文 `qsTr()`；zh_TW 由 `i18n/riserbot_zh_TW.ts` → `.qm`（編進資源）。新增字串後 `lupdate qml -ts i18n/riserbot_zh_TW.ts`、補翻譯、重新建置。日期時間用 `QLocale`。
 
 ## 5. 目錄
@@ -99,5 +100,4 @@ device/ui/
 
 - Pi 的 apt Qt 若低於 6.8：`CMakeLists.txt` 只要求 6.5，需實測。
 - 4x MSAA、半透明卡片在 Pi 上吃 GPU，掉幀時先關 MSAA 或把卡片改不透明。
-- Monobloco 是像素字體，小字（12–13px）不易讀，必要時改回內文字體。
 - 螢幕規格、供電（GPIO 5V）與橫放設定見 [plan.md](plan.md) §3.1。

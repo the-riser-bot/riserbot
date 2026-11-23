@@ -19,7 +19,11 @@
 | 日期 | 決策 | 理由／取代關係 |
 |---|---|---|
 | 2026-11 | 螢幕選 Waveshare 5-DSI-TOUCH-A，UI 以 854×480 等比例縮放（已被 2026-11-23 取代） | 原生 720×1280 橫放為 1280×720；GPIO 5V 供電 |
+| 2026-11-23 | 模組頁改為左、右兩個滿版大按鈕（對應左／右擴充模組槽，未插入則灰掉不可按）；點入跳出變暗浮層 `ModuleDialog.qml`，原韌體更新移入（更新中不可關閉、拔除自動關閉）；`ModuleListModel` 改固定兩列（`present` 角色、`attach(slot)`／`detach(slot)`）；mock 新增 `Ctrl+Shift+M` 插拔右側、`--dialog 4`。僅在 PC mock 驗證（左插右空的頁面與浮層截圖），更新進度與拔除自動關閉、觸控未驗證；`module.attached/detached` 協定尚未帶 `slot`，schema 未改 | 實機前須先在 plan.md／schema 補槽位；原多模組清單（>2 個）不再支援 |
 | 2026-11-23 | 改用較便宜的 800×480 螢幕，UI 設計尺寸改 800×480（1:1）；字型由 LINE Seed TW 改 Google Sans Flex（OFL，Android 系統字體 Google Sans 的開源版），中文 fallback 系統 Noto Sans TC | Google Sans 為專有字型不能入庫；Pi 需 `apt install fonts-noto-cjk`。僅 PC mock 截圖驗證（800×480 七頁版面無破版），Pi 實機與 800×480 螢幕型號、驅動、觸控未驗證 |
+| 2026-11-23 | 換頁改為上下滑動並可循環（最後一頁接回第一頁），取消底邊上滑的頁面選單與頁面點；畫面左側加入垂直圖示導覽列（`NavRail.qml`，寬 56px，目前頁以強調色亮起，點圖示直接跳頁；順序由上到下為 行事曆、天氣、Apps、主畫面（預設）、電腦、模組、設定；`--page` 索引同此順序）；移除 `PageMenu.qml`／`PageDots.qml`、`--dialog 4`；`insetBottom` 22→10。僅在 PC mock 驗證靜態畫面（首頁、設定頁）；上下滑循環、導覽跳頁動畫與觸控手勢尚未在 PC 觸控／Pi 實機驗證 | 頁面右移 56px，內容區寬 744px；設定／行事曆／模組／Apps 的垂直捲動與換頁滑動同方向，可能互相搶手勢，需實機確認，必要時改為只在邊緣區域換頁 |
+| 2026-11-23 | 換頁改為左右滑動 + 頁面點（取代底部 macOS Dock）；由底邊上滑叫出頁面選單（滑入轉場）；頁面選單為全螢幕 Card、一行五顆圖示方塊（版面同快速開啟頁，快速開啟也改一行五顆），左上快捷功能維持原樣；畫面改全螢幕排版，頂欄換成 32px Android 風格深色半透明狀態列（取代原 54px 頂欄與狀態晶片）。僅在 PC mock 驗證靜態畫面（`--dialog 3/4`、七頁）；滑動／上滑手勢、滑桿拖曳是否被滑動搶走，尚未在 PC 觸控／Pi 實機驗證 | 滑桿與滑動同方向，若實機被搶需對滑桿加 `preventStealing`；上滑只在底部 40px 區域生效，頁面內容區的捲動不受影響；狀態列觸控點擊面積縮小為 32px 高 |
+| 2026-11-23 | CPU／GPU／記憶體（主頁 PC 卡片、PC 頁）改用速度錶 `SpeedGauge.qml`（270° 錶盤、指針、跳動動畫，≥86% 轉橘）；PC 頁加磁碟錶，取代折線圖與長條。所有字型統一 Google Sans Flex + Noto Sans TC，移除 Monobloco 與 `NumText`、`Sparkline`、`StatBar` | 僅 PC mock 截圖驗證，Pi 實機效能未驗證 |
 | 2026-11 | 電腦開機改用 WoL + 桌面端，`usb-gadget/` 不再使用 | 不需 USB HID；PC 關機也可喚醒 |
 | 2026-11 | 日曆由 Pi 直接串 Google Calendar／Microsoft Graph | PC 關機仍可同步 |
 | 2026-11 | TLS 用 mbedTLS、模組 MCU 用 STM32C071 | 見 plan.md §7 已決 |

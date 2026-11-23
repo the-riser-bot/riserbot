@@ -72,7 +72,7 @@ flowchart LR
 ### 3.3 riserbot-ui（MVVM）
 | 層 | 內容 |
 |---|---|
-| View | `HomePage`（時間、天氣、下一個行程、番茄鐘）、`PcPage`、`CalendarPage`、`ModulesPage`、`SettingsPage`；SwipeView + 底部頁籤 |
+| View | `HomePage`（時間、天氣、下一個行程、番茄鐘）、`PcPage`、`CalendarPage`、`ModulesPage`、`SettingsPage`；左側導覽列 + 上下滑動循環換頁（`LoopPages`） |
 | ViewModel | `WeatherViewModel`、`CalendarViewModel`、`PcViewModel`、`PomodoroViewModel`、`ModuleListModel`；`Q_PROPERTY` + `NOTIFY` 公開狀態，`Q_INVOKABLE` 提供指令，`QML_ELEMENT` / `QML_SINGLETON` 註冊 |
 | Model | `RiserbotClient`：QWebSocket 連線、自動重連，依訊息 `type` 分派給 ViewModel |
 
@@ -193,6 +193,7 @@ stateDiagram-v2
 - UI 保留最近 60 秒畫 sparkline；離線時顯示開機按鈕
 
 ### F6 擴充模組管理（USB 2.0）
+- 兩個模組槽：左側（slot 0）、右側（slot 1）；UI 的 `ModuleListModel` 固定兩列。**協定尚未定義槽位**：`module.attached/detached` 需帶 `slot`（0 = 左、1 = 右），實作 module_mgr 前先補 schema；目前僅 PC mock 以列索引模擬
 - 模組 MCU：STM32C071（Cortex-M0+ 48 MHz、128 KB flash、24 KB RAM、免晶振 USB FS、內建 USB DFU bootloader）；開發期用 Nucleo-C071RB
 - udev 規則依 VID/PID 建立 `/dev/riserbot/module-N`
 - 協定：CDC-ACM，COBS + CRC16；訊息 `HELLO`、`GET`、`SET`、`EVENT`、`PING`
