@@ -35,7 +35,7 @@ flowchart LR
 | Part | Technology |
 |---|---|
 | Pi frontend | Qt 6 Quick: QML views + C++ ViewModels (MVVM), eglfs |
-| Display | [Waveshare 5-DSI-TOUCH-A](https://www.waveshare.com/5-dsi-touch-a.htm) (5" IPS, native 720×1280 portrait, used landscape at 1280×720; GT911 5-point touch; powered from GPIO 5V). UI is designed at 854×480 and scaled proportionally |
+| Display | [Waveshare 5-DSI-TOUCH-A](https://www.waveshare.com/5-dsi-touch-a.htm) (5" IPS, native 720×1280 portrait, used landscape at 1280×720; GT911 5-point touch; powered from GPIO 5V). Planned cheaper replacement: an 800×480 panel; the UI is designed at 800×480 and scales proportionally to other sizes |
 | Pi backend | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS (HTTP, WebSocket, HTTPS client, UDP) |
 | Desktop agent | C# [Avalonia UI](https://avaloniaui.net/), cross-platform tray app |
 | Module firmware | C/C++, STM32C071 |

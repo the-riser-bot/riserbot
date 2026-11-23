@@ -1,4 +1,7 @@
 # 00_Image
-- `renders/`：產品渲染圖
-- `photos/`：實機照片
-- `diagrams/`：系統架構圖、接線圖
+
+[English](README.md) | [繁體中文](README.zh-TW.md)
+
+- `renders/`: product renders
+- `photos/`: photos of the real device
+- `diagrams/`: system architecture diagrams, wiring diagrams

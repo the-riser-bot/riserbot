@@ -35,7 +35,7 @@ flowchart LR
 | 部分 | 技術 |
 |---|---|
 | Pi 前端 | Qt 6 Quick：QML View + C++ ViewModel（MVVM），eglfs |
-| 螢幕 | [Waveshare 5-DSI-TOUCH-A](https://www.waveshare.com/5-dsi-touch-a.htm)（5 吋 IPS，原生 720×1280 直式，橫放使用 1280×720；GT911 電容觸控 5 點；GPIO 5V 供電），UI 以 854×480 等比例縮放 |
+| 螢幕 | [Waveshare 5-DSI-TOUCH-A](https://www.waveshare.com/5-dsi-touch-a.htm)（5 吋 IPS，原生 720×1280 直式，橫放使用 1280×720；GT911 電容觸控 5 點；GPIO 5V 供電）。預計改用較便宜的 800×480 螢幕，UI 以 800×480 設計，其他尺寸等比例縮放 |
 | Pi 後端 | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS（HTTP、WebSocket、HTTPS client、UDP） |
 | 桌面端 | C# [Avalonia UI](https://avaloniaui.net/)，跨平台系統匣程式 |
 | 模組韌體 | C/C++，STM32C071 |
@@ -48,6 +48,7 @@ flowchart LR
 | `01_3D_MD_ME_Riserbot/` | 機構設計（MD：3D 模型／ME：工程圖、材料） |
 | `02_Software_Riserbot/` | `device/`（backend、ui、system）、`desktop/`、`shared/`、`modules/` |
 | `03_Hardware_Riserbot/` | 載板、Hub、電源、pogo 介面、BOM |
+| `docs/` | 規劃、UI 規劃、開發歷程 |
 
 ## 執行環境
 - Raspberry Pi OS Lite 64-bit（不需要桌面環境）
@@ -55,4 +56,4 @@ flowchart LR
 - 桌面端：.NET + Avalonia，Windows 10/11 優先
 
 ## 開發進度
-見 [plan.md](docs/plan.md) 第 6 節里程碑（M0–M8）。
+里程碑（M0–M8）見 [plan.md](docs/plan.md) 第 6 節，目前進度見 [history.md](docs/history.md)。
