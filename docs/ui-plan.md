@@ -19,13 +19,14 @@ cd 0| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、�
 | 參數 | 說明 |
 |---|---|
 | `--lang zh_TW\|en` | 語言（預設 zh_TW） |
-| `--page 0-6` / `--section 0-6` | 起始頁 / 直接進設定分類 |
+| `--page 0-4` | 起始頁（0 主畫面、1 電腦、2 應用、3 模組、4 其他功能） |
+| `--screen weather\|calendar\|settings\|pomodoro` / `--section 0-5` | 啟動即開 App 畫面 / 搭配 settings 直接進分類 |
 | `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |\|2\|3` | 開範例浮層（選擇、確認、快捷選單） |
 | `--theme dark\|light\|auto`、`--accent <色名>`、`--remind <分>` | 只影響這次執行 |
 | `--offline`、`--lan`、`--focus` | mock：PC 關機 + 斷網、插網路線、開始番茄鐘 |
 | `--fullscreen`、`--screenshot <png>` | 全螢幕；存圖後離開 |
 
-快捷鍵（mock）：`F11` 全螢幕、`Esc` 還原、`Ctrl+L` 語言、`Ctrl+O` PC 開 / 關機、`Ctrl+N` 斷網、`Ctrl+E` 插拔網路線、`Ctrl+M` 插拔左側模組、`Ctrl+Shift+M` 插拔右側模組。
+快捷鍵（mock）：`F11` 全螢幕、`Esc` 還原、`Ctrl+L` 語言、`Ctrl+O` PC 開 / 關機、`Ctrl+N` 斷網、`Ctrl+E` 插拔網路線、`Ctrl+M` 插拔左側模組、`Ctrl+Shift+M` 插拔右側模組、`Alt+Left` 返回上一層 App 畫面。
 
 ## | `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |. 分層（MVVM）
 
@@ -50,21 +51,24 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 
 | 索引 | 頁面 | 重點 |
 |---|---|---|
-| 0 | 首頁 | 四窗：左上今日天氣、右上 PC 狀態、左下番茄鐘、右下快速啟動前 3 個 App（卡片右上角有 PC 電源選單按鈕）。左欄窄、右欄寬（| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |:3）。點窗口進對應頁：天氣 → 天氣頁、PC → 電腦頁、番茄鐘 → 設定 > 番茄鐘、快速啟動 → 應用頁 |
-| 1 | 天氣 | 左：今日天氣（置中）+ 重新整理；右：未來 5 天（狀況、最低 / 最高、溫差條） |
-| | `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） | | 電腦 | 狀態曲線；音量、亮度、巨集；睡眠 / 重新啟動 / 關機（依「確認電源操作」先確認） |
-| 3 | 應用 | 快速啟動（只送 id，實際路徑在桌面端） |
-| 4 | 日曆 | 7 天行程，依日期分組 |
-| 5 | 模組 | 左、右兩個大按鈕對應兩個擴充模組槽，未插入則不可按；點入跳出變暗浮層（`ModuleDialog.qml`）進行韌體更新 |
-| 6 | 設定 | Android 式：分類清單 → 子頁（天氣、日曆與通知、番茄鐘、電腦、外觀、系統、關於） |
+| 0 | 主畫面（預設） | 四窗：左上今日天氣（點進天氣畫面）、右上 PC 狀態（點進電腦頁）、左下番茄鐘（點進番茄鐘設定畫面）、右下快速啟動前 3 個 App（點進應用頁；卡片右上角有 PC 電源選單按鈕）。左欄窄、右欄寬（2:3） |
+| 1 | 電腦 | 狀態曲線；音量、亮度、巨集；睡眠 / 重新啟動 / 關機（依「確認電源操作」先確認） |
+| 2 | 應用 | 快速啟動（只送 id，實際路徑在桌面端） |
+| 3 | 模組 | 左、右兩個大按鈕對應兩個擴充模組槽，未插入則不可按；點入跳出變暗浮層（`ModuleDialog.qml`）進行韌體更新 |
+| 4 | 其他功能 | 圖示格（排版同應用頁）：天氣、日曆、設定、番茄鐘設定；點格子開 App 畫面 |
 
 - **頂列**：左 = 時鐘 + 日期（電源選單已移到「快速啟動」卡片的電源按鈕）；右 = 同一個外框內的 Wi-Fi（或 LAN）與 PC 圖示（PC 在線時亮燈、開機中閃爍）。
-- **導覽列**：左側 M3 Navigation Rail，七個頁籤（圖示 + 小標籤，目前頁有 pill 指示器）。
+- **指示點**：右緣垂直的頁面指示點（`PageDots.qml`，寬 `Theme.dotsW` 20px，目前頁為拉長的 pill），可點擊跳頁；上下滑換頁並循環（`LoopPages.qml`）。沒有導覽列。
+- **App 畫面**（`ScreenStack.qml` + `AppScreen.qml`）：天氣、日曆、設定、番茄鐘設定是從右側滑入、蓋在頁面上的全螢幕畫面（狀態列保持），上方有 52px 標題列（返回箭頭、圖示、標題）。返回箭頭、往左滑（水平 ≥ 80px 且明顯大於垂直位移）或 `Alt+Left`（dev）退出一層，回到進來的那一頁。同一時間只有一個畫面。
+  - 內容約定：畫面內容元件可提供 `topInset`、`screenTitle`、`screenIcon`、`back()`（回傳 `true` = 已自行消化返回，例如設定子頁先退回清單）；`ScreenStack` 把 `topInset` 設為 `Theme.gap`。
+  - 手勢優先：會自己處理水平拖曳的控制項設 `blocksSwipeBack: true`（目前只有 `RbSlider`），`ScreenStack` 以按下位置所在的項目及祖先判斷，命中就不當成返回。
+  - 入口：其他功能頁的磚（`OthersPage.qml`）、首頁天氣卡 / 番茄鐘卡、狀態列 Wi-Fi 圖示（設定 > 系統）、日曆提醒的「開啟日曆」。彈窗層級高於畫面（畫面 z=50、狀態列 z=60、彈窗 90–110），所以設定裡的選擇 / 確認彈窗不會被蓋住。
+  - 設定分類順序：天氣、日曆與通知、電腦、外觀、系統、關於（`--section 0-5`）；番茄鐘設定是獨立的畫面。
 - **日曆提醒**：行程在 `calendar.remind` 分鐘內開始時，蓋在目前頁面上的彈出視窗（略過 / 開啟日曆）。
 - **設計系統（Material 3）**：`qml/theme/Theme.qml` 是唯一來源——色彩角色（`primary`、`secondaryContainer`、`surface`、`surfaceContainer*`、`outline*`、`error` 與對應文字色 `ink*`）、形狀（`shapeXs…shapeFull` = 4 / 8 / 12 / 16 / 28 / 全圓）、字級（`labelS…headlineS`）、state layer（`statePressed` 10%、`stateDisabled` 38%）、動畫（`durShort` / `durMedium`、`easeStandard`）。
   - 「on-X」色彩角色在 Theme 叫 `inkX`：QML 把 `onX` 形式的屬性名當 signal handler，`Theme.onSurface` 會變黑色。
   - 9 個 accent × 深 / 淺的整組角色色由 `scripts/gen_palette.py`（material-color-utilities 的 Python 移植 `materialyoucolor`）離線產生 `qml/theme/Palette.js`，並檢查文字對比 ≥ 4.5:1；白、黑為灰階（白：深色近白、淺色中灰；黑：相反）。換 seed 或調色後重新執行腳本並提交產物。
-  - 元件：`Rb*` 與 `Card`、`NavRail`、`DialogSurface` 都由 Theme 角色繪製；Qt Quick Controls 的 Material 樣式（`QQuickStyle::setStyle("Material")`）只提供按鈕 / 開關 / 滑桿的互動行為，外觀不用它內建的陰影層（CM4 效能）。立體感一律用 tonal 疊色，不用即時陰影、`MultiEffect`。
+  - 元件：`Rb*` 與 `Card`、`PageDots`、`DialogSurface` 都由 Theme 角色繪製；Qt Quick Controls 的 Material 樣式（`QQuickStyle::setStyle("Material")`）只提供按鈕 / 開關 / 滑桿的互動行為，外觀不用它內建的陰影層（CM4 效能）。立體感一律用 tonal 疊色，不用即時陰影、`MultiEffect`。
   - 彈窗（`ConfirmDialog`、`PickerDialog`、`ModuleDialog`、`ReminderPopup`）與快捷選單維持「stage 內的覆蓋 Item」，不用 `Popup`：`Popup` 在視窗 overlay 層，不吃 stage 的縮放，非 800×480 面板會跑位。共用外觀在 `DialogSurface.qml`（scrim + 28 圓角表面 + 標題）。
   - 卡片標題為卡片內文字（`Card.titleColor`），不再有彩色標籤；不使用 `Font.Medium` 等非標準字重（可變字型 Google Sans Flex 在 Qt 內渲染會出現重疊輪廓）。
 - 版面是 800×480（5:3）的 stage，依 `min(寬/800, 高/480)` 縮放置中；800×480 螢幕為 1:1。卡片與按鈕為 M3 圓角。
@@ -73,7 +77,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 
 - **主題**（`qml/theme/Theme.qml`）：外觀 > 模式 暗 / 亮 / 自動（跟系統設定的夜間時段）；主題色 9 色 = 紅橙黃綠藍靛紫 + 白 + 黑，色票 `Theme.swatches`（name + preview），實際角色色來自 `Palette.js`（見上方設計系統）。
 - **字體**（`fonts/`，建置時複製到 exe 旁）：內文 Google Sans Flex（OFL 1.1，可變字型；中文 fallback 系統 Noto Sans TC，Pi 需 `apt install fonts-noto-cjk`）；全部文字（含數字）統一用此字型；圖示 Material Symbols Rounded（Apache 2.0，靜態子集 `MaterialSymbolsRounded.ttf`）。授權檔在 `fonts/licenses/`。全部使用標準字重。
-- **全螢幕排版與換頁**：頁面填滿 800×480（左側讓出導覽列），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮（避開狀態列）。頂端為 Android 風格狀態列（`Theme.statusBarH` 32px，`surface` 底色，文字與圖示用 `inkSurface`）：左 = 時鐘、日期，右 = Wi-Fi／LAN（點開設定 > 系統）、PC 狀態（亮 = 線上、閃爍 = 喚醒中、暗 = 關機；點開 PC 頁）。左側為垂直導覽列 `NavRail.qml`（寬 `Theme.railW` 56px，位於狀態列下方，`surface` 底色，七頁等分高度，由上到下為 行事曆、天氣、Apps、主畫面（預設頁，index 3）、電腦資訊、模組、設定；圖示 + 小標籤，目前頁在圖示後方有 `secondaryContainer` pill；點圖示以最短路徑跳頁）；頁面由 `LoopPages.qml` 承載於導覽列右側，上下滑動切頁並循環（最後一頁往下接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁）。`QuickMenu.qml`（PC 電源選單：開機 / 關機 / 重新啟動 / 登出 / 鎖定）由首頁與應用頁「快速啟動」卡片右上角的電源按鈕（`IconButton.qml`）開啟，是置中的 M3 對話框，背景變暗（scrim 50%）。
+- **全螢幕排版與換頁**：頁面填滿 800×480（右側讓出指示點 `Theme.dotsW`），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮（避開狀態列）。頂端為 Android 風格狀態列（`Theme.statusBarH` 32px，`surface` 底色，文字與圖示用 `inkSurface`）：左 = 時鐘、日期，右 = Wi-Fi／LAN（點開設定 > 系統畫面）、PC 狀態（亮 = 線上、閃爍 = 喚醒中、暗 = 關機；點開電腦頁）。頁面由 `LoopPages.qml` 承載，上下滑動切頁並循環（最後一頁往下接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁）。`QuickMenu.qml`（PC 電源選單：開機 / 關機 / 重新啟動 / 登出 / 鎖定）由首頁與應用頁「快速啟動」卡片右上角的電源按鈕（`IconButton.qml`）開啟，是置中的 M3 對話框，背景變暗（scrim 50%）。
 - **圖示**：`Icon.qml` 只負責顯示，頁面寫 `name: "home"`；名稱對 Material Symbols 的對照在 `scripts/icons.json`，由 `scripts/gen_icons.py` 產生字型子集 `fonts/MaterialSymbolsRounded.ttf` 與字元表 `qml/components/IconGlyphs.js`。`wifi-0..3` 對應 `wifi_off` / `network_wifi_1_bar` / `network_wifi_2_bar` / `wifi`，`lan` 為有線。要加圖示：在 `icons.json` 加一行，重新下載來源字型（Apache 2.0，github.com/google/material-design-icons `variablefont/`，放 `build/_dl/`，不進版控）後執行腳本，提交產物。
 - **多語系**：QML 字串用英文 `qsTr()`；zh_TW 由 `i18n/riserbot_zh_TW.ts` → `.qm`（編進資源）。新增字串後 `lupdate qml -ts i18n/riserbot_zh_TW.ts`、補翻譯、重新建置。日期時間用 `QLocale`。
 
@@ -93,7 +97,7 @@ device/ui/
 
 | 項目 | 狀態 |
 |---|---|
-| 七頁、浮層、設定、主題、多語系、mock 後端 | 完成（PC 上以截圖驗證） |
+| 五頁、其他功能、四個 App 畫面、浮層、設定、主題、多語系、mock 後端 | 完成（PC 上以截圖驗證） |
 | Material 3 外觀（色彩、元件、圖示、彈窗） | 完成（PC mock 以 `scripts/check.ps1` 截圖矩陣與 lint 驗證；Pi 實機未驗證） |
 | 設定項「只存值、尚無實際效果」 | `weather.interval`、`calendar.sound / sync / google / outlook`、`pomodoro.sound`、`system.brightness / nightDim`、`pc.wakeRetries / wakeTimeout` 等，等 riserbotd 實作後才有作用 |
 | 登出 / 鎖定 | 只送指令（`pc.logout`、`pc.lock`），等桌面端實作 |
