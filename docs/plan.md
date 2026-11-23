@@ -1,6 +1,6 @@
 # RiserBot 開發規劃
 
-> v0.7（2026-11-22）｜Raspberry Pi CM4 + Raspberry Pi OS Lite 64-bit｜Waveshare 5-DSI-TOUCH-A（原生 720×1280，橫放 1280×720）｜增高架外型
+> v0.8（2026-11-23）｜Raspberry Pi CM4 + Raspberry Pi OS Lite 64-bit｜Waveshare 5-DSI-TOUCH-A（原生 720×1280，橫放 1280×720）｜增高架外型
 
 ## 1. 範圍
 
@@ -13,9 +13,9 @@ v1 要做 F1 天氣顯示、F2 電腦控制、F3 日曆通知、F4 番茄鐘、F
 ```mermaid
 flowchart LR
     subgraph PI["RiserBot（CM4）"]
-        UI["riserbot-ui<br/>Qt 6 QML"] <-->|"ws /ws/ui"| BE["riserbotd<br/>C + Mongoose"]
+        UI["riserbot-ui<br/>Qt 6 QML"] <-->|"Unix socket<br/>NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
-    DESK["桌面端<br/>Avalonia"] <-->|"ws /ws/agent<br/>REST /api/*"| BE
+    DESK["桌面端<br/>C++ / Qt 6"] <-->|"ws /ws/agent<br/>REST /api/*"| BE
     BE -->|"WoL"| DESK
     BE --> CLOUD["OpenWeather<br/>Google Calendar<br/>MS Graph"]
     BE <-->|"USB 2.0 CDC"| MOD["STM32 模組"]
@@ -25,14 +25,14 @@ flowchart LR
 |---|---|
 | riserbot-ui | Qt 6 Quick，QML View + C++ ViewModel（MVVM），eglfs |
 | riserbotd | C + Mongoose |
-| 桌面端 | C# Avalonia，Windows → Linux → macOS |
+| 桌面端 | C++ / Qt 6 Quick（與 Pi UI 同一套工具鏈與 MVVM 做法），CMake，Windows → Linux → macOS |
 | 模組韌體 | C/C++，STM32C071 |
-| 協定 | WebSocket + JSON，schema 放在 `02_Software_Riserbot/shared/contracts/` |
+| 協定 | UI ↔ riserbotd：本機 Unix domain socket + NDJSON；桌面端 ↔ riserbotd：WebSocket + JSON；schema 放在 `02_Software_Riserbot/shared/contracts/` |
 
 設計原則：
-1. **riserbotd 是中樞**：UI 和桌面端都連到它。桌面端透過 mDNS（`riserbot.local`）主動連線，Pi 不需要固定 IP
+1. **riserbotd 是中樞**：UI 和桌面端都連到它，但走不同通道：UI 在同一台 Pi 上，用本機 Unix socket（不經網路，不開 TCP 埠）；桌面端走 Mongoose 的 WebSocket / REST，是 Pi 唯一對區網開放的入口。桌面端透過 mDNS（`riserbot.local`）主動連線，Pi 不需要固定 IP
 2. **PC 關機也能用**：天氣、日曆、番茄鐘、模組管理都在 Pi 上獨立運作
-3. **設定集中**：設定與密鑰存在 Pi 的 `/etc/riserbot/config.json`（權限 600），透過 `/api/config` 讀寫
+3. **設定集中**：設定與密鑰存在 Pi 的 `/etc/riserbot/config.json`（權限 600），桌面端透過 `/api/config` 讀寫，UI 透過 IPC 的 `config.snapshot` / `config.set`（兩者都由 config 模組處理）
 
 ## 3. Pi 端
 
@@ -48,14 +48,14 @@ flowchart LR
 - 橫放：`/boot/firmware/cmdline.txt` 最前面加 `video=DSI-1:720x1280e,rotate=90`（Pi 5 / CM5 名稱可能是 `DSI-2`）；觸控用 `/etc/udev/rules.d/99-waveshare-touch.rules` 設定旋轉矩陣，90° 為 `ENV{ID_INPUT_TOUCHSCREEN}=="1", ENV{LIBINPUT_CALIBRATION_MATRIX}="0 -1 1 1 0 0"`（180° / 270° 的矩陣見 wiki）。旋轉方向（90° 或 270°）依機構決定，需實機確認畫面與觸控一致
 - 背光：`/sys/class/backlight/*/brightness`（0–255，0 最暗），riserbotd 提供亮度與夜間調暗設定
 - Qt 以 `QT_QPA_PLATFORM=eglfs` 直接全螢幕輸出，觸控用 libinput，不需要桌面環境或 compositor
-- 套件：apt 安裝 Qt 6（qtbase、qtdeclarative、qtwebsockets、Quick Controls、Qt Linguist 工具）、`fonts-noto-cjk`、`avahi-daemon`
+- 套件：apt 安裝 Qt 6（qtbase 含 QtNetwork 的 `QLocalSocket`、qtdeclarative、Quick Controls、Qt Linguist 工具；UI 不再需要 qtwebsockets）、`fonts-noto-cjk`、`avahi-daemon`
 - `riserbot-ui.service`、`riserbotd.service` 由 systemd 管理，當掉自動重啟
 
 ### 3.2 riserbotd
 | 模組 | 職責 |
 |---|---|
-| http | REST：`/api/config`、`/api/status`、`/api/pair` |
-| ws_ui | 推送狀態給 UI、接收 UI 的操作 |
+| http | REST（給桌面端）：`/api/config`、`/api/status`、`/api/pair` |
+| ipc_ui | 本機 Unix socket 伺服器：推送狀態給 UI、接收 UI 的操作（見下方 IPC） |
 | ws_agent | 桌面端配對驗證、指令轉送、heartbeat |
 | weather | 定時呼叫 OpenWeather、快取結果 |
 | calendar | 刷新 token、同步行程、排程提醒 |
@@ -65,6 +65,15 @@ flowchart LR
 | module_mgr | libudev 熱插拔、termios 序列通訊 |
 
 - 單執行緒 event loop（`mg_mgr_poll`），計時器用 `mg_timer_add`
+- **Mongoose 的角色**：只對外服務桌面端（`/ws/agent`、REST）；另外作為 HTTPS client 呼叫 OpenWeather、Google、Microsoft。UI 不經過 Mongoose 的監聽側
+- **UI IPC**（`ipc_ui`）：
+  - 位址 `/run/riserbot/ui.sock`（`SOCK_STREAM`），目錄由 systemd `RuntimeDirectory=riserbot` 建立，socket 權限 0660，群組 `riserbot`，`riserbot-ui` 的使用者加入該群組；同一時間只接受一個 UI 連線，新連線取代舊連線
+  - 框架：UTF-8、每行一個 JSON 物件（NDJSON，以 `
+` 結尾）；單行上限 64 KiB，超過就關閉連線；訊息一律有 `type`，其餘欄位依各 schema（沒有通用的請求 id，結果以狀態訊息回推）
+  - 連線流程：UI 送 `hello`（帶 `proto` 版本）→ riserbotd 回 `hello.ack`，接著**依固定順序推送一次完整狀態快照**（`config.snapshot`、`network.status`、`pc.*`、`pomodoro.state`、`weather.*`、`calendar.events`、`launcher.catalog`、`module.*`）→ `sync.done`；之後只推變化。UI 重連時流程相同，所以後端重啟不會讓 UI 停在舊資料
+  - 斷線：UI 以退避重連（0.5 → 1 → 2 → 5 秒封頂）；斷線期間 UI 顯示「後端離線」狀態，指令不排隊、直接丟棄
+  - 實作：socket fd 交給 Mongoose 的 event loop 以維持單執行緒（**需確認鎖定的 Mongoose 版本支援包裝外部 fd**；若不支援，備案是獨立 epoll 執行緒加 `mg_wakeup`，會破壞單執行緒原則，屆時先記入 history.md 再做）
+  - 訊息定義見 `shared/contracts/ipc.schema.json` 與各功能的 `*.schema.json`
 - TLS：mbedTLS（編譯時 `-DMG_TLS=MG_TLS_MBED`，連結 `libmbedtls`），CA 憑證用系統的 `/etc/ssl/certs/ca-certificates.crt`
 - JSON：先用 Mongoose 內建的 `mg_json_*`
 - Mongoose 是 GPLv2 / 商用雙授權，對外散布時要注意
@@ -74,22 +83,26 @@ flowchart LR
 |---|---|
 | View | `HomePage`（時間、天氣、下一個行程、番茄鐘）、`PcPage`、`CalendarPage`、`ModulesPage`、`SettingsPage`；左側導覽列 + 上下滑動循環換頁（`LoopPages`） |
 | ViewModel | `WeatherViewModel`、`CalendarViewModel`、`PcViewModel`、`PomodoroViewModel`、`ModuleListModel`；`Q_PROPERTY` + `NOTIFY` 公開狀態，`Q_INVOKABLE` 提供指令，`QML_ELEMENT` / `QML_SINGLETON` 註冊 |
-| Model | `RiserbotClient`：QWebSocket 連線、自動重連，依訊息 `type` 分派給 ViewModel |
+| Model | `RiserbotClient`：`QLocalSocket` 連線、`readLine()` 逐行解析 NDJSON、自動重連，依訊息 `type` 分派給 ViewModel；ViewModel 的 `commandRequested(type, args)` 經它序列化後送出 |
 
 - 等比例顯示：以 800×480（5:3）為設計尺寸，根 Item 依 `min(寬/800, 高/480)` 縮放並置中；800×480 螢幕為 1:1，1280×720 時為 1.5 倍（上下各留 0 像素、左右各留約 40 像素）
 - 開發：PC 上用 Qt Creator 跑桌面版、連 mock 後端；部署到 Pi 時原生編譯或交叉編譯 aarch64
 
-## 4. 桌面端（Avalonia）
+## 4. 桌面端（C++ / Qt 6）
 
 ```
 desktop/
-├─ RiserBot.Desktop/          系統匣、設定、配對、OAuth 授權
-├─ RiserBot.Agent.Core/       連線、協定、指令分派
-├─ RiserBot.Agent.Platform/   IVolume、IBrightness、IInput、IPower、ISystemInfo、IAppLauncher
-├─ RiserBot.Agent.Windows/
-├─ RiserBot.Agent.Linux/
-└─ RiserBot.Agent.MacOS/
+├─ app/                系統匣（QSystemTrayIcon）、Qt Quick 設定視窗、配對、OAuth 授權；View + ViewModel
+├─ agent-core/         靜態庫：QWebSocket 連線與自動重連、協定、指令分派（Model）
+├─ platform/           純虛擬介面：IVolume、IBrightness、IInput、IPower、ISystemInfo、IAppLauncher
+├─ platform-win/       Windows 實作（Win32 / COM）
+├─ platform-linux/
+└─ platform-macos/
 ```
+
+- 一個 CMake 專案，各平台目錄只在對應 OS 上編譯；`agent-core` 與 `app` 不含平台 API，只依賴 `platform/` 介面
+- 與 Pi 端統一：同樣 Qt 6、CMake、MVVM（`Q_PROPERTY` + `Q_INVOKABLE`）、`qsTr()` + `.ts`，ViewModel 與 WebSocket 客戶端寫法可互相參考
+- 開發：PC 上用 Qt Creator 建置，對 mock riserbotd 連線；Qt 以 LGPL 動態連結，散布前確認授權義務
 
 | 功能 | Windows | Linux | macOS |
 |---|---|---|---|
@@ -97,7 +110,9 @@ desktop/
 | 亮度 | DDC/CI（dxva2）、筆電 WMI | `ddcutil`、`/sys/class/backlight` | 內建螢幕；外接 DDC 有限 |
 | 快捷鍵 | SendInput | X11 XTest；Wayland 用 uinput | CGEvent（需「輔助使用」權限） |
 | 關機、睡眠 | `shutdown`、SetSuspendState | `systemctl` | `pmset` |
-| 硬體狀態 | LibreHardwareMonitorLib（需管理員權限） | `/proc`、`/sys/class/hwmon` | 基本資訊 |
+| 硬體狀態 | PDH（CPU、RAM、磁碟、網路）、NVML（NVIDIA GPU）；CPU 溫度與 AMD／Intel GPU **待決**（見下） | `/proc`、`/sys/class/hwmon` | 基本資訊 |
+
+> **待決：Windows 的溫度讀取。** 原規劃的 LibreHardwareMonitorLib 是 .NET 函式庫，C++ 不能直接用。候選：① 溫度以內建 WMI／ACPI thermal zone 取得（精度差，部分主機板讀不到）；② 隨附 LibreHardwareMonitor 當獨立程式並以其本機 JSON 介面取值（要管理員權限、多一個執行檔）；③ 自行整合 PawnIO／WinRing0 類驅動（工作量大、驅動簽章與授權風險）。M2 先用 ①，並在 status 中允許溫度欄位為 null；最終方案待實測後記入 history.md。
 
 ```mermaid
 sequenceDiagram
@@ -189,11 +204,12 @@ stateDiagram-v2
 ```
 
 ### F5 電腦狀態資訊
-- 桌面端每秒回報 CPU/GPU 負載與溫度、RAM、磁碟、網路速率
+- 桌面端每秒回報 CPU/GPU 負載與溫度、RAM 與磁碟（各回報已用與總量 GB；磁碟為所有磁碟加總）、網路速率
+- RAM、磁碟以「已用 / 總量」顯示，單位 GB；總量超過 128 GB 時兩者改用 TB（1 TB = 1024 GB）。UI 端欄位已在 `pc.schema.json` 草稿定義（`ramUsedGB`/`ramTotalGB`/`diskUsedGB`/`diskTotalGB`）；桌面端回報用的 schema 尚未建立
 - UI 保留最近 60 秒畫 sparkline；離線時顯示開機按鈕
 
 ### F6 擴充模組管理（USB 2.0）
-- 兩個模組槽：左側（slot 0）、右側（slot 1）；UI 的 `ModuleListModel` 固定兩列。**協定尚未定義槽位**：`module.attached/detached` 需帶 `slot`（0 = 左、1 = 右），實作 module_mgr 前先補 schema；目前僅 PC mock 以列索引模擬
+- 兩個模組槽：左側（slot 0）、右側（slot 1）；UI 的 `ModuleListModel` 固定兩列。協定已在 `module.schema.json` 草稿以 `slot`（0 = 左、1 = 右）定義；UI 目前的 `module.update` 還送 `row`，實作 `RiserbotClient` 時改為 `slot`
 - 模組 MCU：STM32C071（Cortex-M0+ 48 MHz、128 KB flash、24 KB RAM、免晶振 USB FS、內建 USB DFU bootloader）；開發期用 Nucleo-C071RB
 - udev 規則依 VID/PID 建立 `/dev/riserbot/module-N`
 - 協定：CDC-ACM，COBS + CRC16；訊息 `HELLO`、`GET`、`SET`、`EVENT`、`PING`
@@ -229,8 +245,8 @@ sequenceDiagram
 - 字型：Pi OS Lite 沒有中文字型，需安裝 `fonts-noto-cjk`，QML 統一指定 Noto Sans CJK TC
 - 版面：英文字串通常較長，按鈕與標籤要預留寬度或用 `elide`，兩種語言都要在 800×480 上檢查
 
-**桌面端（Avalonia）**
-- 字串放在 `Resources/Strings.resx`、`Strings.en.resx`，切換時更新 `CultureInfo.CurrentUICulture` 並通知綁定重新取值
+**桌面端（Qt）**
+- 與 Pi UI 相同：字串用 `qsTr()`，翻譯檔 `i18n/riserbot_desktop_zh_TW.ts`、`riserbot_desktop_en.ts`；`LocaleManager` 載入 `QTranslator` 後呼叫 `QQmlEngine::retranslate()`，系統匣選單文字（C++ 端 `tr()`）同步重建
 - 預設跟隨 Pi 的 `locale`，也可以在桌面端單獨覆寫
 
 ```mermaid
@@ -240,7 +256,7 @@ sequenceDiagram
     participant P as riserbotd
     participant D as 桌面端
     U->>UI: 設定頁選 English
-    UI->>P: PUT /api/config {locale: en}
+    UI->>P: config.set {locale: en}（IPC）
     P->>P: 寫入 config.json、重新抓天氣（lang=en）
     P-->>UI: config.locale_changed {en}
     P-->>D: config.locale_changed {en}
@@ -251,13 +267,13 @@ sequenceDiagram
 ### F8 快速開啟應用程式（計算機、Steam、Discord…）
 - Pi「Apps」頁一格一個應用程式，點一下就在 PC 上開啟；PC 關機時整頁停用並提示
 - **清單與真實路徑只存在桌面端**（`%APPDATA%/RiserBot/launcher.json`）：桌面端只把 `{id, name, icon}` 發布給 Pi，Pi 只回傳 `id`。Pi 被入侵也無法叫 PC 執行任意指令
-- 桌面端「快速開啟」設定頁（Avalonia）：
+- 桌面端「快速開啟」設定頁（Qt Quick）：
   - 預設範本：計算機、記事本、瀏覽器、Steam、Discord、Spotify…，依系統偵測是否已安裝，一鍵加入
   - 自訂：選檔案（`.exe` / `.lnk` / macOS `.app` / Linux `.desktop`）或輸入 URI（`steam://open/main`），可設引數、顯示名稱、圖示（從 `icons/` 挑，同 Pi 用的 SVG 名稱）
   - 拖曳排序、刪除；上限 24 個；變更後立即送出 `launcher.catalog`
   - 「立即測試」按鈕，讓使用者確認路徑正確
 - 桌面端系統匣選單也列出同一份清單，PC 前也能一鍵開啟（與 Pi 共用）
-- 啟動方式：Windows `ShellExecute`（支援 URI 與 `.lnk`）；Linux `gtk-launch` / `xdg-open`；macOS `open -a`。已在執行的程式由系統決定是否帶到前景
+- 啟動方式：Windows `ShellExecuteW`（支援 URI 與 `.lnk`）；Linux `gtk-launch` / `xdg-open`；macOS `open -a`。已在執行的程式由系統決定是否帶到前景
 - 只啟動清單內的項目；未知 `id` 回 `unknown_id`；桌面端離線時 Pi 不顯示這頁的可點狀態
 - 訊息見 `shared/contracts/launcher.schema.json`
 
@@ -295,7 +311,7 @@ flowchart LR
 | 階段 | 驗收條件 |
 |---|---|
 | M0 | DSI 螢幕與觸控正常，開機自動以 eglfs 啟動 QML 測試畫面 |
-| M1 | UI 與 riserbotd 雙向溝通，`/api/config` 可讀寫，番茄鐘可用，中英文可即時切換 |
+| M1 | UI 與 riserbotd 經 Unix socket 雙向溝通（含重連與快照），UI 的 `config.snapshot/set` 與桌面端的 `/api/config` 都可讀寫，番茄鐘可用，中英文可即時切換 |
 | M2 | Windows 桌面端完成配對，狀態即時更新，音量、亮度、快捷鍵、關機、快速開啟應用程式可用 |
 | M3 | PC 關機狀態下可從 RiserBot 開機 |
 | M4 | 顯示目前天氣與預報，斷網時顯示快取 |
@@ -307,7 +323,9 @@ flowchart LR
 ## 7. 待決事項
 - [ ] 螢幕橫放的旋轉方向（90° 或 270°，決定 `rotate=` 與觸控矩陣）；載板是否引出 5V / GND 給螢幕供電
 
-已決：螢幕 Waveshare 5-DSI-TOUCH-A、TLS 用 mbedTLS、模組 MCU 用 STM32C071。
+已決：螢幕 Waveshare 5-DSI-TOUCH-A、TLS 用 mbedTLS、模組 MCU 用 STM32C071、UI 與 riserbotd 用本機 Unix socket + NDJSON（2026-11-23）。
+
+待補：桌面端通道（`/ws/agent`）的 schema 尚未建立，M2 前補 `agent.schema.json`；UI 設定項 `system.backend` 目前存的是 `ws://…/ws/ui`，實作 `RiserbotClient` 時要改為 socket 路徑（開發時可用環境變數覆寫，PC 上的 mock 不受影響）。
 
 ## 參考
 - Qt for Embedded Linux：https://doc.qt.io/qt-6/embedded-linux.html

@@ -39,7 +39,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
   ▼
 資料來源
   ├─ 現在：MockBackend（QML 名稱 Dev）
-  └─ M1：RiserbotClient（QWebSocket → ws://localhost:8000/ws/ui），呼叫同一組 setXxx()
+  └─ M1：RiserbotClient（QLocalSocket → /run/riserbot/ui.sock，NDJSON），呼叫同一組 setXxx()
 ```
 
 - 換後端時 QML 與 ViewModel 不用改。`Dev` 只在 mock 用（`Main.qml` 的快捷鍵），Pi 版要給空實作或移除。
@@ -102,7 +102,7 @@ device/ui/
 | 設定項「只存值、尚無實際效果」 | `weather.interval`、`calendar.sound / sync / google / outlook`、`pomodoro.sound`、`system.brightness / nightDim`、`pc.wakeRetries / wakeTimeout` 等，等 riserbotd 實作後才有作用 |
 | 登出 / 鎖定 | 只送指令（`pc.logout`、`pc.lock`），等桌面端實作 |
 | Pi 實機（觸控、效能、5-DSI-TOUCH-A 橫放） | 未驗證，M0 |
-| `RiserbotClient`（QWebSocket）取代 MockBackend | M1 |
+| `RiserbotClient`（QLocalSocket）取代 MockBackend | M1 |
 | 交叉編譯 aarch64、systemd service | M0 / M1 |
 
 ## 7. 風險

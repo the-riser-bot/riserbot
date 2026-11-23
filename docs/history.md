@@ -10,7 +10,7 @@
 | Pi UI（`device/ui`） | 七頁、浮層、設定、主題、繁中／英文、MockBackend 完成 | 僅 PC 截圖驗證；Pi 實機（觸控、效能）未驗證 |
 | Material 3 外觀 | 色彩、元件、圖示、彈窗完成；背景拼貼已移除 | 僅 PC 截圖驗證；Pi 實機未驗證 |
 | 設定項 | 部分只存值、尚無效果 | 待 riserbotd 實作 |
-| 協定 `shared/contracts/` | 僅 `launcher.schema.json` | 其餘 schema 待補 |
+| 協定 `shared/contracts/` | `launcher` 已有；`ipc`、`pomodoro`、`pc`、`weather`、`calendar`、`module` 為草稿（UI ↔ riserbotd） | 草稿未經程式驗證；桌面端通道 `agent.schema.json` 待補 |
 | riserbotd、桌面端、模組韌體 | 目錄已建，尚無實作 | M1 起 |
 | 硬體 `03_Hardware_Riserbot/`、機構 `01_...` | 目錄已建 | 以各自 README 為準 |
 
@@ -19,6 +19,11 @@
 | 日期 | 決策 | 理由／取代關係 |
 |---|---|---|
 | 2026-11 | 螢幕選 Waveshare 5-DSI-TOUCH-A，UI 以 854×480 等比例縮放（已被 2026-11-23 取代） | 原生 720×1280 橫放為 1280×720；GPIO 5V 供電 |
+| 2026-11-23 | UI 與 riserbotd 改用本機 Unix domain socket（`/run/riserbot/ui.sock`）+ NDJSON，取代 `ws /ws/ui`；Mongoose 只服務桌面端（`/ws/agent`、REST）並當 HTTPS client。僅更新文件：plan.md（v0.8：§2、§3.1–3.3、F6、F7、M1、§7）與 `shared/contracts/` 草稿，尚無程式碼，MockBackend 與 UI 不變 | 區網不再暴露 UI 通道、UI 不需 qtwebsockets；代價：多一個行程間的重連與快照流程。待確認：鎖定的 Mongoose 版本能否把外部 fd 併入 event loop；UI 設定 `system.backend` 仍存 `ws://…`，實作 `RiserbotClient` 時改；全部未在 Pi 實機驗證 |
+| 2026-11-23 | 桌面端由 C# Avalonia 改為 C++ / Qt 6 Quick（與 Pi UI 統一工具鏈、MVVM、`qsTr()`/`.ts`、CMake）；專案結構改為 `app`／`agent-core`／`platform`／`platform-{win,linux,macos}`。僅更新文件（plan.md §2、§4、F7、F8，README、AGENTS.md），尚無程式碼，`desktop/` 仍為空 | 統一開發；代價：LibreHardwareMonitorLib 是 .NET 函式庫無法使用，Windows 溫度讀取方案待決（plan.md §4）；Qt LGPL 散布義務待確認 |
+| 2026-11-23 | 電腦頁「靜音」按鈕改為切換：顯示「靜音／取消靜音」與對應圖示（`PcViewModel.muted` = 靜音旗標或音量為 0；拖動音量滑桿自動取消靜音；音量為 0 時按「取消靜音」恢復上次音量，預設 30）；音量圖示同樣跟隨 `muted`。僅 PC 編譯通過並截圖確認未靜音狀態顯示「Mute」；點擊切換、Pi 實機未驗證 | 靜音狀態為樂觀更新；協定尚無 muted 欄位，桌面端回報後以 `setLevels(..., muted)` 覆蓋，schema 待補；mock 不回報 muted，故不會被覆蓋 |
+| 2026-11-23 | 磁碟錶下方同樣顯示「已用 / 總量」（所有磁碟加總；`PcViewModel.diskText`，`setStats` 再加 `diskUsedGB`／`diskTotalGB`）；`SpeedGauge` 的 `subText` 改貼在錶盤正下方並與錶盤垂直置中（原釘在格子底部，格子較高時離錶盤太遠）。僅 PC mock 驗證電腦頁（RAM 36.1 / 64.0 GB、磁碟 1.29 / 1.82 TB，含 TB 格式）；Pi 實機未驗證，協定欄位待補 | 磁碟加總需桌面端實作，mock 以 `kMockDiskTotalGB` 模擬 |
+| 2026-11-23 | 記憶體速度錶下方顯示「已用 / 總量」（`PcViewModel.ramText`，`setStats` 改傳 `ramUsedGB`／`ramTotalGB`，百分比由 UI 端算）；總量 > 128 GB 時兩者改用 TB（1 TB = 1024 GB）。僅在 PC mock 驗證主頁卡片（64 GB：37.0 / 64.0 GB）；TB 格式、電腦頁（未產出截圖）與 Pi 實機未驗證；協定尚無 RAM 容量欄位，schema 待補 | mock 以 `kMockRamTotalGB` 模擬容量 |
 | 2026-11-23 | 模組頁改為左、右兩個滿版大按鈕（對應左／右擴充模組槽，未插入則灰掉不可按）；點入跳出變暗浮層 `ModuleDialog.qml`，原韌體更新移入（更新中不可關閉、拔除自動關閉）；`ModuleListModel` 改固定兩列（`present` 角色、`attach(slot)`／`detach(slot)`）；mock 新增 `Ctrl+Shift+M` 插拔右側、`--dialog 4`。僅在 PC mock 驗證（左插右空的頁面與浮層截圖），更新進度與拔除自動關閉、觸控未驗證；`module.attached/detached` 協定尚未帶 `slot`，schema 未改 | 實機前須先在 plan.md／schema 補槽位；原多模組清單（>2 個）不再支援 |
 | 2026-11-23 | 改用較便宜的 800×480 螢幕，UI 設計尺寸改 800×480（1:1）；字型由 LINE Seed TW 改 Google Sans Flex（OFL，Android 系統字體 Google Sans 的開源版），中文 fallback 系統 Noto Sans TC | Google Sans 為專有字型不能入庫；Pi 需 `apt install fonts-noto-cjk`。僅 PC mock 截圖驗證（800×480 七頁版面無破版），Pi 實機與 800×480 螢幕型號、驅動、觸控未驗證 |
 | 2026-11-23 | 換頁改為上下滑動並可循環（最後一頁接回第一頁），取消底邊上滑的頁面選單與頁面點；畫面左側加入垂直圖示導覽列（`NavRail.qml`，寬 56px，目前頁以強調色亮起，點圖示直接跳頁；順序由上到下為 行事曆、天氣、Apps、主畫面（預設）、電腦、模組、設定；`--page` 索引同此順序）；移除 `PageMenu.qml`／`PageDots.qml`、`--dialog 4`；`insetBottom` 22→10。僅在 PC mock 驗證靜態畫面（首頁、設定頁）；上下滑循環、導覽跳頁動畫與觸控手勢尚未在 PC 觸控／Pi 實機驗證 | 頁面右移 56px，內容區寬 744px；設定／行事曆／模組／Apps 的垂直捲動與換頁滑動同方向，可能互相搶手勢，需實機確認，必要時改為只在邊緣區域換頁 |

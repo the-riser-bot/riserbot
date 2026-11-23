@@ -25,7 +25,7 @@ flowchart LR
     subgraph PI["RiserBot (Raspberry Pi OS Lite)"]
         UI["riserbot-ui<br/>Qt 6 QML (MVVM)"] <-->|"WebSocket"| BE["riserbotd<br/>C + Mongoose"]
     end
-    DESK["RiserBot.Desktop<br/>Avalonia (Win/Linux/macOS)"] <-->|"WebSocket /ws/agent"| BE
+    DESK["RiserBot.Desktop<br/>C++ / Qt 6 (Win/Linux/macOS)"] <-->|"WebSocket /ws/agent"| BE
     BE -->|"WoL"| DESK
     BE --> CLOUD["OpenWeather<br/>Google / MS Graph"]
     BE <-->|"USB 2.0"| MOD["STM32 expansion module"]
@@ -37,7 +37,7 @@ flowchart LR
 | Pi frontend | Qt 6 Quick: QML views + C++ ViewModels (MVVM), eglfs |
 | Display | [Waveshare 5-DSI-TOUCH-A](https://www.waveshare.com/5-dsi-touch-a.htm) (5" IPS, native 720×1280 portrait, used landscape at 1280×720; GT911 5-point touch; powered from GPIO 5V). Planned cheaper replacement: an 800×480 panel; the UI is designed at 800×480 and scales proportionally to other sizes |
 | Pi backend | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS (HTTP, WebSocket, HTTPS client, UDP) |
-| Desktop agent | C# [Avalonia UI](https://avaloniaui.net/), cross-platform tray app |
+| Desktop agent | C++ / Qt 6 Quick (same toolchain as the Pi UI), CMake, cross-platform tray app |
 | Module firmware | C/C++, STM32C071 |
 | Protocol | WebSocket + JSON (`02_Software_Riserbot/shared/contracts/`) |
 
@@ -52,8 +52,8 @@ flowchart LR
 
 ## Runtime
 - Raspberry Pi OS Lite 64-bit (no desktop environment)
-- Packages: Qt 6 (qtbase, qtdeclarative, qtwebsockets), `avahi-daemon`; no Wayland compositor needed
-- Desktop agent: .NET + Avalonia, Windows 10/11 first
+- Packages: Qt 6 (qtbase, qtdeclarative), `avahi-daemon`; no Wayland compositor needed
+- Desktop agent: Qt 6 (C++), Windows 10/11 first
 
 ## Progress
 See milestones M0–M8 in [plan.md](docs/plan.md) §6 and current status in [history.md](docs/history.md).

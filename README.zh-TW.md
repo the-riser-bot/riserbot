@@ -25,7 +25,7 @@ flowchart LR
     subgraph PI["RiserBot（Raspberry Pi OS Lite）"]
         UI["riserbot-ui<br/>Qt 6 QML（MVVM）"] <-->|"WebSocket"| BE["riserbotd<br/>C + Mongoose"]
     end
-    DESK["RiserBot.Desktop<br/>Avalonia（Win/Linux/macOS）"] <-->|"WebSocket /ws/agent"| BE
+    DESK["RiserBot.Desktop<br/>C++ / Qt 6（Win/Linux/macOS）"] <-->|"WebSocket /ws/agent"| BE
     BE -->|"WoL"| DESK
     BE --> CLOUD["OpenWeather<br/>Google / MS Graph"]
     BE <-->|"USB 2.0"| MOD["STM32 擴充模組"]
@@ -37,7 +37,7 @@ flowchart LR
 | Pi 前端 | Qt 6 Quick：QML View + C++ ViewModel（MVVM），eglfs |
 | 螢幕 | [Waveshare 5-DSI-TOUCH-A](https://www.waveshare.com/5-dsi-touch-a.htm)（5 吋 IPS，原生 720×1280 直式，橫放使用 1280×720；GT911 電容觸控 5 點；GPIO 5V 供電）。預計改用較便宜的 800×480 螢幕，UI 以 800×480 設計，其他尺寸等比例縮放 |
 | Pi 後端 | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS（HTTP、WebSocket、HTTPS client、UDP） |
-| 桌面端 | C# [Avalonia UI](https://avaloniaui.net/)，跨平台系統匣程式 |
+| 桌面端 | C++ / Qt 6 Quick（與 Pi UI 同一套工具鏈），CMake，跨平台系統匣程式 |
 | 模組韌體 | C/C++，STM32C071 |
 | 協定 | WebSocket + JSON（`02_Software_Riserbot/shared/contracts/`） |
 
@@ -52,8 +52,8 @@ flowchart LR
 
 ## 執行環境
 - Raspberry Pi OS Lite 64-bit（不需要桌面環境）
-- 套件：Qt 6（qtbase、qtdeclarative、qtwebsockets）、`avahi-daemon`；不需要 Wayland compositor
-- 桌面端：.NET + Avalonia，Windows 10/11 優先
+- 套件：Qt 6（qtbase、qtdeclarative）、`avahi-daemon`；不需要 Wayland compositor
+- 桌面端：Qt 6（C++），Windows 10/11 優先
 
 ## 開發進度
 里程碑（M0–M8）見 [plan.md](docs/plan.md) 第 6 節，目前進度見 [history.md](docs/history.md)。
