@@ -29,6 +29,7 @@
 | 2026-11 | TLS 用 mbedTLS、模組 MCU 用 STM32C071 | 見 plan.md §7 已決 |
 | 2026-11-23 | 文件集中 `docs/`（plan、ui-plan、history），新增 AGENTS.md | 保持根目錄簡潔 |
 | 2026-11-23 | Pi UI 改用 Material 3：Qt Quick Controls Material 樣式（只取互動行為）+ 自製 `Theme` 色彩角色（色表由 material-color-utilities 離線產生）；不採 QmlMaterial（Qt 6.8+、私有模組、C++20、DBus、無發佈版本、eglfs 未知）；彈窗維持 stage 內 Item 不用 `Popup`；圖示換 Material Symbols Rounded；移除背景拼貼；狀態列與導覽列改 surface 色 | PC mock（Qt 6.8.3 MinGW）：`check.ps1` 64 組截圖（七頁 × 深 / 淺 × 中 / 英、9 accent、彈窗、1280×720）無 QML 警告，`-Lint` 通過。**Pi 實機未驗證**：Material 樣式在 Pi 實際 Qt 版本的相容性、CM4 流暢度、Material Symbols 在 eglfs 的顯示、1280×720 面板縮放；`RbSwitch` 點擊後重新綁定未做互動驗證 |
+| 2026-11-24 | 主畫面天氣卡移除重新整理鈕（天氣頁仍有）；PC 電源選單從狀態列左上角移到「快速啟動」卡片（首頁、應用頁）右上角的電源按鈕，改為置中對話框、背景變暗；scrim 加深到 50% | PC mock 截圖驗證；Pi 未驗證 |
 
 ## 下一步
 

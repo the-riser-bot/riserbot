@@ -50,7 +50,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 
 | 索引 | 頁面 | 重點 |
 |---|---|---|
-| 0 | 首頁 | 四窗：左上今日天氣（右上小按鈕重新整理）、右上 PC 狀態、左下番茄鐘、右下快速啟動前 3 個 App。左欄窄、右欄寬（| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |:3）。點窗口進對應頁：天氣 → 天氣頁、PC → 電腦頁、番茄鐘 → 設定 > 番茄鐘、快速啟動 → 應用頁 |
+| 0 | 首頁 | 四窗：左上今日天氣、右上 PC 狀態、左下番茄鐘、右下快速啟動前 3 個 App（卡片右上角有 PC 電源選單按鈕）。左欄窄、右欄寬（| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |:3）。點窗口進對應頁：天氣 → 天氣頁、PC → 電腦頁、番茄鐘 → 設定 > 番茄鐘、快速啟動 → 應用頁 |
 | 1 | 天氣 | 左：今日天氣（置中）+ 重新整理；右：未來 5 天（狀況、最低 / 最高、溫差條） |
 | | `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） | | 電腦 | 狀態曲線；音量、亮度、巨集；睡眠 / 重新啟動 / 關機（依「確認電源操作」先確認） |
 | 3 | 應用 | 快速啟動（只送 id，實際路徑在桌面端） |
@@ -58,7 +58,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 | 5 | 模組 | 左、右兩個大按鈕對應兩個擴充模組槽，未插入則不可按；點入跳出變暗浮層（`ModuleDialog.qml`）進行韌體更新 |
 | 6 | 設定 | Android 式：分類清單 → 子頁（天氣、日曆與通知、番茄鐘、電腦、外觀、系統、關於） |
 
-- **頂列**：左 = 快捷選單（開機 / 關機 / 重新啟動 / 登出 / 鎖定）；中 = 時鐘 + 日期；右 = 同一個外框內的 Wi-Fi（或 LAN）與 PC 圖示（PC 在線時亮燈、開機中閃爍）。
+- **頂列**：左 = 時鐘 + 日期（電源選單已移到「快速啟動」卡片的電源按鈕）；右 = 同一個外框內的 Wi-Fi（或 LAN）與 PC 圖示（PC 在線時亮燈、開機中閃爍）。
 - **導覽列**：左側 M3 Navigation Rail，七個頁籤（圖示 + 小標籤，目前頁有 pill 指示器）。
 - **日曆提醒**：行程在 `calendar.remind` 分鐘內開始時，蓋在目前頁面上的彈出視窗（略過 / 開啟日曆）。
 - **設計系統（Material 3）**：`qml/theme/Theme.qml` 是唯一來源——色彩角色（`primary`、`secondaryContainer`、`surface`、`surfaceContainer*`、`outline*`、`error` 與對應文字色 `ink*`）、形狀（`shapeXs…shapeFull` = 4 / 8 / 12 / 16 / 28 / 全圓）、字級（`labelS…headlineS`）、state layer（`statePressed` 10%、`stateDisabled` 38%）、動畫（`durShort` / `durMedium`、`easeStandard`）。
@@ -73,7 +73,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 
 - **主題**（`qml/theme/Theme.qml`）：外觀 > 模式 暗 / 亮 / 自動（跟系統設定的夜間時段）；主題色 9 色 = 紅橙黃綠藍靛紫 + 白 + 黑，色票 `Theme.swatches`（name + preview），實際角色色來自 `Palette.js`（見上方設計系統）。
 - **字體**（`fonts/`，建置時複製到 exe 旁）：內文 Google Sans Flex（OFL 1.1，可變字型；中文 fallback 系統 Noto Sans TC，Pi 需 `apt install fonts-noto-cjk`）；全部文字（含數字）統一用此字型；圖示 Material Symbols Rounded（Apache 2.0，靜態子集 `MaterialSymbolsRounded.ttf`）。授權檔在 `fonts/licenses/`。全部使用標準字重。
-- **全螢幕排版與換頁**：頁面填滿 800×480（左側讓出導覽列），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮（避開狀態列）。頂端為 Android 風格狀態列（`Theme.statusBarH` 32px，`surface` 底色，文字與圖示用 `inkSurface`）：左 = 快捷功能按鈕、時鐘、日期，右 = Wi-Fi／LAN（點開設定 > 系統）、PC 狀態（亮 = 線上、閃爍 = 喚醒中、暗 = 關機；點開 PC 頁）。左側為垂直導覽列 `NavRail.qml`（寬 `Theme.railW` 56px，位於狀態列下方，`surface` 底色，七頁等分高度，由上到下為 行事曆、天氣、Apps、主畫面（預設頁，index 3）、電腦資訊、模組、設定；圖示 + 小標籤，目前頁在圖示後方有 `secondaryContainer` pill；點圖示以最短路徑跳頁）；頁面由 `LoopPages.qml` 承載於導覽列右側，上下滑動切頁並循環（最後一頁往下接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁）。左上快捷功能 `QuickMenu.qml` 為 M3 menu 樣式的直式下拉清單。
+- **全螢幕排版與換頁**：頁面填滿 800×480（左側讓出導覽列），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮（避開狀態列）。頂端為 Android 風格狀態列（`Theme.statusBarH` 32px，`surface` 底色，文字與圖示用 `inkSurface`）：左 = 時鐘、日期，右 = Wi-Fi／LAN（點開設定 > 系統）、PC 狀態（亮 = 線上、閃爍 = 喚醒中、暗 = 關機；點開 PC 頁）。左側為垂直導覽列 `NavRail.qml`（寬 `Theme.railW` 56px，位於狀態列下方，`surface` 底色，七頁等分高度，由上到下為 行事曆、天氣、Apps、主畫面（預設頁，index 3）、電腦資訊、模組、設定；圖示 + 小標籤，目前頁在圖示後方有 `secondaryContainer` pill；點圖示以最短路徑跳頁）；頁面由 `LoopPages.qml` 承載於導覽列右側，上下滑動切頁並循環（最後一頁往下接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁）。`QuickMenu.qml`（PC 電源選單：開機 / 關機 / 重新啟動 / 登出 / 鎖定）由首頁與應用頁「快速啟動」卡片右上角的電源按鈕（`IconButton.qml`）開啟，是置中的 M3 對話框，背景變暗（scrim 50%）。
 - **圖示**：`Icon.qml` 只負責顯示，頁面寫 `name: "home"`；名稱對 Material Symbols 的對照在 `scripts/icons.json`，由 `scripts/gen_icons.py` 產生字型子集 `fonts/MaterialSymbolsRounded.ttf` 與字元表 `qml/components/IconGlyphs.js`。`wifi-0..3` 對應 `wifi_off` / `network_wifi_1_bar` / `network_wifi_2_bar` / `wifi`，`lan` 為有線。要加圖示：在 `icons.json` 加一行，重新下載來源字型（Apache 2.0，github.com/google/material-design-icons `variablefont/`，放 `build/_dl/`，不進版控）後執行腳本，提交產物。
 - **多語系**：QML 字串用英文 `qsTr()`；zh_TW 由 `i18n/riserbot_zh_TW.ts` → `.qm`（編進資源）。新增字串後 `lupdate qml -ts i18n/riserbot_zh_TW.ts`、補翻譯、重新建置。日期時間用 `QLocale`。
 
