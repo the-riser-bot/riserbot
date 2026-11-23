@@ -1,6 +1,6 @@
 # riserbot-ui（Qt 6 Quick，C++ ViewModel）
 
-> 對應 [plan.md](plan.md) §3.3、F1–F7｜螢幕 Waveshare 5-DSI-TOUCH-A，橫放 1280×720｜PC 開發版（mock 後端）可執行
+> 對應 [plan.md](plan.md) §3.3、F1–F7｜螢幕 Waveshare 5-DSI-TOUCH-A，改用 800×480｜PC 開發版（mock 後端）可執行
 
 ## 1. 執行（Windows PC）
 
@@ -62,12 +62,12 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 - **底列**：只有圖示的七個頁籤。
 - **日曆提醒**：行程在 `calendar.remind` 分鐘內開始時，蓋在目前頁面上的彈出視窗（略過 / 開啟日曆）。
 - **背景拼貼**：`BackgroundCollage.qml` 在頁面後面散布貼紙，目前每張都是「框 + 叉叉」佔位；有圖後給該項設 `source`（例如放 `assets/collage/*.png`）即可替換。卡片底色略透明（0.9）讓拼貼透出來。
-- 版面是 854×480（16:9）的 stage，依 `min(寬/854, 高/480)` 縮放置中；1280×720 剛好 1.5 倍。外框全是方形（`Box.qml`）。
+- 版面是 800×480（5:3）的 stage，依 `min(寬/800, 高/480)` 縮放置中；800×480 螢幕為 1:1。外框全是方形（`Box.qml`）。
 
 ## 4. 視覺與資源
 
 - **主題**（`qml/theme/Theme.qml`）：外觀 > 模式 暗 / 亮 / 自動（跟系統設定的夜間時段）；主題色 9 色 = 紅橙黃綠藍靛紫 + 白 + 黑（白、黑會依模式變灰以免和背景同色）；預設亮色 + 藍。
-- **字體**（`fonts/`，建置時複製到 exe 旁）：內文 LINE Seed TW（OFL 1.1）；時鐘、CPU/GPU 數值、天氣數字 Monobloco（`NumText`，它在行框裡偏低，已用 bottomPadding 補償）；圖示 Font Awesome Free 6.5.2 solid（字型 OFL、圖示 CC BY 4.0）。授權檔在 `fonts/licenses/`。全部正體標準字重。
+- **字體**（`fonts/`，建置時複製到 exe 旁）：內文 Google Sans Flex（OFL 1.1，可變字型；中文 fallback 系統 Noto Sans TC，Pi 需 `apt install fonts-noto-cjk`）；時鐘、CPU/GPU 數值、天氣數字 Monobloco（`NumText`，它在行框裡偏低，已用 bottomPadding 補償）；圖示 Font Awesome Free 6.5.2 solid（字型 OFL、圖示 CC BY 4.0）。授權檔在 `fonts/licenses/`。全部正體標準字重。
 - **圖示**：`Icon.qml` 內有「自訂名稱 → Font Awesome 字元碼」對照表，頁面只寫 `name: "home"`；`wifi-0..3` 依訊號層級填色、`lan` 為有線。要加圖示：在對照表加一行即可。
 - **多語系**：QML 字串用英文 `qsTr()`；zh_TW 由 `i18n/riserbot_zh_TW.ts` → `.qm`（編進資源）。新增字串後 `lupdate qml -ts i18n/riserbot_zh_TW.ts`、補翻譯、重新建置。日期時間用 `QLocale`。
 

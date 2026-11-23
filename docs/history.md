@@ -18,7 +18,8 @@
 
 | 日期 | 決策 | 理由／取代關係 |
 |---|---|---|
-| 2026-11 | 螢幕選 Waveshare 5-DSI-TOUCH-A，UI 以 854×480 等比例縮放 | 原生 720×1280 橫放為 1280×720；GPIO 5V 供電 |
+| 2026-11 | 螢幕選 Waveshare 5-DSI-TOUCH-A，UI 以 854×480 等比例縮放（已被 2026-11-23 取代） | 原生 720×1280 橫放為 1280×720；GPIO 5V 供電 |
+| 2026-11-23 | 改用較便宜的 800×480 螢幕，UI 設計尺寸改 800×480（1:1）；字型由 LINE Seed TW 改 Google Sans Flex（OFL，Android 系統字體 Google Sans 的開源版），中文 fallback 系統 Noto Sans TC | Google Sans 為專有字型不能入庫；Pi 需 `apt install fonts-noto-cjk`。僅 PC mock 截圖驗證（800×480 七頁版面無破版），Pi 實機與 800×480 螢幕型號、驅動、觸控未驗證 |
 | 2026-11 | 電腦開機改用 WoL + 桌面端，`usb-gadget/` 不再使用 | 不需 USB HID；PC 關機也可喚醒 |
 | 2026-11 | 日曆由 Pi 直接串 Google Calendar／Microsoft Graph | PC 關機仍可同步 |
 | 2026-11 | TLS 用 mbedTLS、模組 MCU 用 STM32C071 | 見 plan.md §7 已決 |

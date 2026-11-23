@@ -76,7 +76,7 @@ flowchart LR
 | ViewModel | `WeatherViewModel`、`CalendarViewModel`、`PcViewModel`、`PomodoroViewModel`、`ModuleListModel`；`Q_PROPERTY` + `NOTIFY` 公開狀態，`Q_INVOKABLE` 提供指令，`QML_ELEMENT` / `QML_SINGLETON` 註冊 |
 | Model | `RiserbotClient`：QWebSocket 連線、自動重連，依訊息 `type` 分派給 ViewModel |
 
-- 等比例顯示：以 854×480（16:9）為設計尺寸，根 Item 依 `min(寬/854, 高/480)` 縮放並置中；1280×720 時剛好放大 1.5 倍
+- 等比例顯示：以 800×480（5:3）為設計尺寸，根 Item 依 `min(寬/800, 高/480)` 縮放並置中；800×480 螢幕為 1:1，1280×720 時為 1.5 倍（上下各留 0 像素、左右各留約 40 像素）
 - 開發：PC 上用 Qt Creator 跑桌面版、連 mock 後端；部署到 Pi 時原生編譯或交叉編譯 aarch64
 
 ## 4. 桌面端（Avalonia）
@@ -226,7 +226,7 @@ sequenceDiagram
 - `LocaleManager`（C++ singleton）載入對應 `QTranslator` 後呼叫 `QQmlEngine::retranslate()`，畫面即時更新
 - 日期、時間、數字用 `QLocale` 格式化（例如 `11月22日 週日` / `Sun, Nov 22`）
 - 字型：Pi OS Lite 沒有中文字型，需安裝 `fonts-noto-cjk`，QML 統一指定 Noto Sans CJK TC
-- 版面：英文字串通常較長，按鈕與標籤要預留寬度或用 `elide`，兩種語言都要在 854×480 / 1280×720 上檢查
+- 版面：英文字串通常較長，按鈕與標籤要預留寬度或用 `elide`，兩種語言都要在 800×480 上檢查
 
 **桌面端（Avalonia）**
 - 字串放在 `Resources/Strings.resx`、`Strings.en.resx`，切換時更新 `CultureInfo.CurrentUICulture` 並通知綁定重新取值
