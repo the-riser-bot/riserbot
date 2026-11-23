@@ -59,17 +59,22 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 | 6 | 設定 | Android 式：分類清單 → 子頁（天氣、日曆與通知、番茄鐘、電腦、外觀、系統、關於） |
 
 - **頂列**：左 = 快捷選單（開機 / 關機 / 重新啟動 / 登出 / 鎖定）；中 = 時鐘 + 日期；右 = 同一個外框內的 Wi-Fi（或 LAN）與 PC 圖示（PC 在線時亮燈、開機中閃爍）。
-- **底列**：只有圖示的七個頁籤。
+- **導覽列**：左側 M3 Navigation Rail，七個頁籤（圖示 + 小標籤，目前頁有 pill 指示器）。
 - **日曆提醒**：行程在 `calendar.remind` 分鐘內開始時，蓋在目前頁面上的彈出視窗（略過 / 開啟日曆）。
-- **背景拼貼**：`BackgroundCollage.qml` 在頁面後面散布貼紙，目前每張都是「框 + 叉叉」佔位；有圖後給該項設 `source`（例如放 `assets/collage/*.png`）即可替換。卡片底色略透明（0.9）讓拼貼透出來。
-- 版面是 800×480（5:3）的 stage，依 `min(寬/800, 高/480)` 縮放置中；800×480 螢幕為 1:1。外框全是方形（`Box.qml`）。
+- **設計系統（Material 3）**：`qml/theme/Theme.qml` 是唯一來源——色彩角色（`primary`、`secondaryContainer`、`surface`、`surfaceContainer*`、`outline*`、`error` 與對應文字色 `ink*`）、形狀（`shapeXs…shapeFull` = 4 / 8 / 12 / 16 / 28 / 全圓）、字級（`labelS…headlineS`）、state layer（`statePressed` 10%、`stateDisabled` 38%）、動畫（`durShort` / `durMedium`、`easeStandard`）。
+  - 「on-X」色彩角色在 Theme 叫 `inkX`：QML 把 `onX` 形式的屬性名當 signal handler，`Theme.onSurface` 會變黑色。
+  - 9 個 accent × 深 / 淺的整組角色色由 `scripts/gen_palette.py`（material-color-utilities 的 Python 移植 `materialyoucolor`）離線產生 `qml/theme/Palette.js`，並檢查文字對比 ≥ 4.5:1；白、黑為灰階（白：深色近白、淺色中灰；黑：相反）。換 seed 或調色後重新執行腳本並提交產物。
+  - 元件：`Rb*` 與 `Card`、`NavRail`、`DialogSurface` 都由 Theme 角色繪製；Qt Quick Controls 的 Material 樣式（`QQuickStyle::setStyle("Material")`）只提供按鈕 / 開關 / 滑桿的互動行為，外觀不用它內建的陰影層（CM4 效能）。立體感一律用 tonal 疊色，不用即時陰影、`MultiEffect`。
+  - 彈窗（`ConfirmDialog`、`PickerDialog`、`ModuleDialog`、`ReminderPopup`）與快捷選單維持「stage 內的覆蓋 Item」，不用 `Popup`：`Popup` 在視窗 overlay 層，不吃 stage 的縮放，非 800×480 面板會跑位。共用外觀在 `DialogSurface.qml`（scrim + 28 圓角表面 + 標題）。
+  - 卡片標題為卡片內文字（`Card.titleColor`），不再有彩色標籤；不使用 `Font.Medium` 等非標準字重（可變字型 Google Sans Flex 在 Qt 內渲染會出現重疊輪廓）。
+- 版面是 800×480（5:3）的 stage，依 `min(寬/800, 高/480)` 縮放置中；800×480 螢幕為 1:1。卡片與按鈕為 M3 圓角。
 
 ## 4. 視覺與資源
 
-- **主題**（`qml/theme/Theme.qml`）：外觀 > 模式 暗 / 亮 / 自動（跟系統設定的夜間時段）；主題色 9 色 = 紅橙黃綠藍靛紫 + 白 + 黑（白、黑會依模式變灰以免和背景同色）；預設亮色 + 藍。
-- **字體**（`fonts/`，建置時複製到 exe 旁）：內文 Google Sans Flex（OFL 1.1，可變字型；中文 fallback 系統 Noto Sans TC，Pi 需 `apt install fonts-noto-cjk`）；全部文字（含數字）統一用此字型，已移除 Monobloco 像素字體；圖示 Font Awesome Free 6.5.| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） | solid（字型 OFL、圖示 CC BY 4.0）。授權檔在 `fonts/licenses/`。全部正體標準字重。
-- **全螢幕排版與換頁**：頁面填滿 800×480（左側讓出導覽列），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮（避開狀態列）。頂端為 Android 風格狀態列（`Theme.statusBarH` 3| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |px，深色半透明黑 `rgba(0,0,0,0.78)` 底、白色字）：左 = 快捷功能按鈕、時鐘、日期，右 = Wi-Fi／LAN（點開設定 > 系統）、PC 狀態（亮 = 線上、閃爍 = 喚醒中、暗 = 關機；點開 PC 頁）。左側為垂直圖示導覽列 `NavRail.qml`（寬 `Theme.railW` 56px，位於狀態列下方，深色半透明底，七頁圖示等分高度，由上到下為 行事曆、天氣、Apps、主畫面（預設頁，index 3）、電腦資訊、模組、設定，目前頁以強調色亮起，點圖示以最短路徑跳頁）；頁面由 `LoopPages.qml` 承載於導覽列右側，上下滑動切頁並循環（最後一頁往下接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁），已取消底邊上滑的頁面選單與頁面點。左上快捷功能 `QuickMenu.qml` 維持原本的直式下拉清單。
-- **圖示**：`Icon.qml` 內有「自訂名稱 → Font Awesome 字元碼」對照表，頁面只寫 `name: "home"`；`wifi-0..3` 以圓點加三道弧線自繪，亮到對應訊號層級、其餘弧線變暗（0 級全暗並加斜線），`lan` 為有線。要加圖示：在對照表加一行即可。
+- **主題**（`qml/theme/Theme.qml`）：外觀 > 模式 暗 / 亮 / 自動（跟系統設定的夜間時段）；主題色 9 色 = 紅橙黃綠藍靛紫 + 白 + 黑，色票 `Theme.swatches`（name + preview），實際角色色來自 `Palette.js`（見上方設計系統）。
+- **字體**（`fonts/`，建置時複製到 exe 旁）：內文 Google Sans Flex（OFL 1.1，可變字型；中文 fallback 系統 Noto Sans TC，Pi 需 `apt install fonts-noto-cjk`）；全部文字（含數字）統一用此字型；圖示 Material Symbols Rounded（Apache 2.0，靜態子集 `MaterialSymbolsRounded.ttf`）。授權檔在 `fonts/licenses/`。全部使用標準字重。
+- **全螢幕排版與換頁**：頁面填滿 800×480（左側讓出導覽列），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮（避開狀態列）。頂端為 Android 風格狀態列（`Theme.statusBarH` 32px，`surface` 底色，文字與圖示用 `inkSurface`）：左 = 快捷功能按鈕、時鐘、日期，右 = Wi-Fi／LAN（點開設定 > 系統）、PC 狀態（亮 = 線上、閃爍 = 喚醒中、暗 = 關機；點開 PC 頁）。左側為垂直導覽列 `NavRail.qml`（寬 `Theme.railW` 56px，位於狀態列下方，`surface` 底色，七頁等分高度，由上到下為 行事曆、天氣、Apps、主畫面（預設頁，index 3）、電腦資訊、模組、設定；圖示 + 小標籤，目前頁在圖示後方有 `secondaryContainer` pill；點圖示以最短路徑跳頁）；頁面由 `LoopPages.qml` 承載於導覽列右側，上下滑動切頁並循環（最後一頁往下接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁）。左上快捷功能 `QuickMenu.qml` 為 M3 menu 樣式的直式下拉清單。
+- **圖示**：`Icon.qml` 只負責顯示，頁面寫 `name: "home"`；名稱對 Material Symbols 的對照在 `scripts/icons.json`，由 `scripts/gen_icons.py` 產生字型子集 `fonts/MaterialSymbolsRounded.ttf` 與字元表 `qml/components/IconGlyphs.js`。`wifi-0..3` 對應 `wifi_off` / `network_wifi_1_bar` / `network_wifi_2_bar` / `wifi`，`lan` 為有線。要加圖示：在 `icons.json` 加一行，重新下載來源字型（Apache 2.0，github.com/google/material-design-icons `variablefont/`，放 `build/_dl/`，不進版控）後執行腳本，提交產物。
 - **多語系**：QML 字串用英文 `qsTr()`；zh_TW 由 `i18n/riserbot_zh_TW.ts` → `.qm`（編進資源）。新增字串後 `lupdate qml -ts i18n/riserbot_zh_TW.ts`、補翻譯、重新建置。日期時間用 `QLocale`。
 
 ## 5. 目錄
@@ -81,7 +86,7 @@ device/ui/
 ├─ qml/        Main.qml、Clock.qml、theme/、components/、pages/、settings/
 ├─ fonts/      字型與授權
 ├─ i18n/       riserbot_zh_TW.ts（英文是原始字串）
-└─ scripts/    dev.ps1（建置執行）、shot.ps1（截圖）
+└─ scripts/    dev.ps1（建置執行）、shot.ps1（截圖）、check.ps1（截圖矩陣 + QML 警告 + 色碼 lint）、gen_palette.py / gen_icons.py（產生 Palette.js、圖示子集）
 ```
 
 ## 6. 狀態與待辦
@@ -89,7 +94,7 @@ device/ui/
 | 項目 | 狀態 |
 |---|---|
 | 七頁、浮層、設定、主題、多語系、mock 後端 | 完成（PC 上以截圖驗證） |
-| 背景拼貼 | 版型完成，素材待補（目前叉叉） |
+| Material 3 外觀（色彩、元件、圖示、彈窗） | 完成（PC mock 以 `scripts/check.ps1` 截圖矩陣與 lint 驗證；Pi 實機未驗證） |
 | 設定項「只存值、尚無實際效果」 | `weather.interval`、`calendar.sound / sync / google / outlook`、`pomodoro.sound`、`system.brightness / nightDim`、`pc.wakeRetries / wakeTimeout` 等，等 riserbotd 實作後才有作用 |
 | 登出 / 鎖定 | 只送指令（`pc.logout`、`pc.lock`），等桌面端實作 |
 | Pi 實機（觸控、效能、5-DSI-TOUCH-A 橫放） | 未驗證，M0 |

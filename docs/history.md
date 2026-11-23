@@ -8,7 +8,7 @@
 |---|---|---|
 | 規劃 [plan.md](plan.md) v0.7 | 完成：F1–F8 規格、架構、里程碑 M0–M8 | 待決：螢幕橫放 90°／270°、載板是否引出 5V/GND |
 | Pi UI（`device/ui`） | 七頁、浮層、設定、主題、繁中／英文、MockBackend 完成 | 僅 PC 截圖驗證；Pi 實機（觸控、效能）未驗證 |
-| 背景拼貼 | 版型完成 | 素材待補 |
+| Material 3 外觀 | 色彩、元件、圖示、彈窗完成；背景拼貼已移除 | 僅 PC 截圖驗證；Pi 實機未驗證 |
 | 設定項 | 部分只存值、尚無效果 | 待 riserbotd 實作 |
 | 協定 `shared/contracts/` | 僅 `launcher.schema.json` | 其餘 schema 待補 |
 | riserbotd、桌面端、模組韌體 | 目錄已建，尚無實作 | M1 起 |
@@ -28,7 +28,10 @@
 | 2026-11 | 日曆由 Pi 直接串 Google Calendar／Microsoft Graph | PC 關機仍可同步 |
 | 2026-11 | TLS 用 mbedTLS、模組 MCU 用 STM32C071 | 見 plan.md §7 已決 |
 | 2026-11-23 | 文件集中 `docs/`（plan、ui-plan、history），新增 AGENTS.md | 保持根目錄簡潔 |
+| 2026-11-23 | Pi UI 改用 Material 3：Qt Quick Controls Material 樣式（只取互動行為）+ 自製 `Theme` 色彩角色（色表由 material-color-utilities 離線產生）；不採 QmlMaterial（Qt 6.8+、私有模組、C++20、DBus、無發佈版本、eglfs 未知）；彈窗維持 stage 內 Item 不用 `Popup`；圖示換 Material Symbols Rounded；移除背景拼貼；狀態列與導覽列改 surface 色 | PC mock（Qt 6.8.3 MinGW）：`check.ps1` 64 組截圖（七頁 × 深 / 淺 × 中 / 英、9 accent、彈窗、1280×720）無 QML 警告，`-Lint` 通過。**Pi 實機未驗證**：Material 樣式在 Pi 實際 Qt 版本的相容性、CM4 流暢度、Material Symbols 在 eglfs 的顯示、1280×720 面板縮放；`RbSwitch` 點擊後重新綁定未做互動驗證 |
 
 ## 下一步
 
 M0 Pi 實機（螢幕、觸控、eglfs）→ M1 `RiserbotClient` 取代 MockBackend、番茄鐘、`/api/config`。
+
+版面重整（待設計文件確認）：主畫面（預設）／電腦狀態／應用程式／擴充模組／其他功能（天氣、日曆、設定、番茄鐘設定），點入為類 Android App 畫面（左上返回或左滑退出），左側導覽列改為點擊顯示。
