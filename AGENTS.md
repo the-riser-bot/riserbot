@@ -14,10 +14,15 @@ These rules apply to every contributor, human or AI.
 
 1. **Understand before implementing.** Read the relevant parts of plan.md; after analysis, give the options for *how* to implement it plus a recommendation.
 2. **State the impact.** Check history.md and say which existing parts will change and which features may be affected.
-3. **Small changes** (layout tweaks, text, buttons): reuse existing components; don't add a parallel implementation.
-4. **Large changes** (new features, protocol, hardware interfaces): update plan.md or the schema first, then implement; UI follows MVVM.
-5. **Self-review after implementing:** anything redundant? Does it follow the rules below? Can it be simpler?
-6. **Stop on problems.** Report what happened and offer two choices: continue (list the ways and let the contributor pick) or stop for now (commit progress and record the problem).
+3. **Triage who does it.** The project is also for the contributor to learn, so for every item decide the owner and say so before touching files:
+   - **Simple** (about one file and a few lines: reorder a list, swap a constant, change a gesture direction or a string; no new behaviour, protocol or hardware): do **not** edit. Give the contributor the file and location, a before/after snippet, how to check it (`dev.ps1`, `shot.ps1`) and which doc line to update. Review it when they ask.
+   - **Hard** (several files, new behaviour, platform-specific causes, protocol, hardware): the agent assesses impact, gives options and a recommendation, then implements most of it.
+   - **Hand back the remainder.** Of a hard item, leave one small, self-contained piece (a new string and its translation, a doc entry, a small component, a check on real hardware) to the contributor, with the same how-to as a simple item.
+   - If the contributor says "just do it" for an item, the agent does it.
+4. **Small changes** (layout tweaks, text, buttons): reuse existing components; don't add a parallel implementation.
+5. **Large changes** (new features, protocol, hardware interfaces): update plan.md or the schema first, then implement; UI follows MVVM.
+6. **Self-review after implementing:** anything redundant? Does it follow the rules below? Can it be simpler?
+7. **Stop on problems.** Report what happened and offer two choices: continue (list the ways and let the contributor pick) or stop for now (commit progress and record the problem).
 
 ## Where to change things
 
