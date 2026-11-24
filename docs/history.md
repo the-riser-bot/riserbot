@@ -42,6 +42,8 @@
 | 2026-11-24 | UI 端 `RiserbotClient`：`QLocalSocket` + NDJSON，斷線自動重連（0.5→1→2→5 秒），斷線期間指令丟棄不排隊；`--backend mock\|socket[=名稱]` 擇一（預設 mock）；fake-riserbotd 用 Qt（`QLocalServer`），Linux 上 `QLocalSocket` 是 Unix socket（Windows 為具名管道，名稱不含路徑） | WSL（Qt 6.8.3、offscreen）：`ctest` 全過；Linux fake（WSL2 + WSLg）：（Task 7 後填實際結果）。**Pi 實機未驗證**，fake 未對 riserbotd M1 驗證。待辦：schema 仍是草稿、`agent.schema.json` 未建、`pc.stats` 溫度 null 顯示為「-1°C」、`module.update.result` 失敗只記警告 |
 | 2026-11-24 | 修正 `RiserbotClient` 重連：連線被拒時 Qt 在 `ConnectingState` 就發 `errorOccurred`，原本只在 `UnconnectedState` 才排下一次重試，所以伺服器離線後只重試一次就停（啟動時 riserbotd 尚未就緒也會）。改成除 `PeerClosedError` 外、非已連線的錯誤都排重試；新增 `keepsRetryingWhileServerIsDown` 測試（修正前失敗、修正後通過） | WSL（Qt 6.8.3、offscreen）：`ctest` 全過；UI + fake-riserbotd 實測 Ctrl+C 再重啟 fake，UI 自動重連（socket ESTAB）。UI 畫面上「已連線／離線」文字未截圖確認；Pi 實機未驗證 |
 | 2026-11-25 | riserbotd M1 在 PC 上真實時間跑完一輪（plan Task 8）：hello → `hello.ack`／`config.snapshot`／`pomodoro.state`(idle)／`sync.done`；`config.set`（focus=1、short=1）回 `config.changed`；`pomodoro.start` 後 `remaining` 60→59…，約 60 秒後自動轉 `short_break`（`today`=1、`round`=1）；`pomodoro.stop` 回 idle；結束行程後 `ui.sock` 被刪除、`config.json` 權限 `-rw-------` | 環境：PC（WSL，x86-64 Linux），手動 Python client。**Pi 實機未驗證**，未與真的 UI 連線 |
+| 2026-11-25 | 今日摘要（AI 實作）：`RiserbotClient` + `--backend` + fake-riserbotd + 離線狀態 + `module.update` slot；重連修正；riserbotd M1 骨架（Mongoose、UI IPC、設定檔、番茄鐘）；`scripts/` 新增 `_qt/check/dev/shot.sh`（取代 `.ps1`，改在 WSL／Linux 執行）；補 M1 後端計畫與 client 設計文件 | 皆為 PC（WSL）驗證；`.ps1` 已移除，Windows 不再有腳本；Pi 實機未驗證 |
+| 2026-11-25 | 今日摘要（貢獻者自行修改）：App 畫面改為**右滑**離開（`ScreenStack.qml`）；「設定」排到「其他功能」最後（`OthersPage.qml`）；字型改為只採用系統已安裝的繁中字型並在缺字時警告（Linux 缺 CJK）。同日修訂 client 計畫文件（Task 7 的 fake 路徑與腳本說明） | 右滑退出的手勢競爭、Pi 實機未驗證；注意：上方 11-24 版面重整列的「往左滑退出」已過時（`ui-plan.md` 已是右滑） |
 
 ## 下一步
 

@@ -279,7 +279,7 @@ SettingItem {
 先照 Task 7 步驟 1–2 取得 `scripts/dev.sh` 與 fake 的路徑；還沒做 Task 7 的話，用 `cmake -S . -B build/linux -G Ninja -DRISERBOT_BUILD_FAKE=ON && cmake --build build/linux` 也行。以下在 `device/ui/` 執行。
 
 1. mock 模式看「Mock」：`scripts/dev.sh -- --lang en --screen settings --section 0`，`--section` 逐一試 0–6 找到系統頁（`--help` 看說明）。「後端」那一列應顯示「Mock」。
-2. 連線／離線／重連：終端 A `build/linux/fake-riserbotd --name /tmp/riserbot-test.sock --drop-after 10`；終端 B `scripts/dev.sh -- --backend socket=/tmp/riserbot-test.sock --screen settings --section <系統頁>`。先「Connected」，約 10 秒後「Offline」，約 0.5 秒後又「Connected」。
+2. 連線／離線／重連：終端 A `fake-riserbotd --name /tmp/riserbot-test.sock --drop-after 10`；終端 B `scripts/dev.sh -- --backend socket=/tmp/riserbot-test.sock --screen settings --section <系統頁>`。先「Connected」，約 10 秒後「Offline」，約 0.5 秒後又「Connected」。
 3. 截圖看有沒有被截斷（中英各一張，不需要顯示器）：
 
    ```bash
@@ -327,7 +327,7 @@ SettingItem {
 
 ### Task 7: 在 Linux 上驗證 socket 模式（你）
 
-**目標：** 在你的 Linux 上建置、啟動 fake 與 UI，跑一次端到端。`scripts/` 的 PowerShell 腳本已各有 `.sh` 對應版（`dev.sh`、`shot.sh`、`check.sh`、`_qt.sh`），ps1 保留給 Windows。fake 與 UI 都在 `build/linux/`，不在 PATH，要用 `build/linux/…` 路徑執行。
+**目標：** 在你的 Linux 上建置、啟動 fake 與 UI，跑一次端到端。`scripts/` 目前只有 PowerShell 版（給 Windows 用，保留不動），所以這一項順便新增一個 `scripts/dev.sh`。
 
 **先知道的三件事：**
 
@@ -341,7 +341,7 @@ SettingItem {
 #!/usr/bin/env bash
 # Build and run riserbot-ui on Linux (Qt 6 + CMake + Ninja).
 # Usage: scripts/dev.sh [-n|--no-run] [-c|--clean] [-- app args, e.g. --lang en --page 1]
-# Socket backend: run  build/linux/fake-riserbotd --name /tmp/riserbot-test.sock  in another
+# Socket backend: run  build/linux/<path>/fake-riserbotd --name /tmp/riserbot-test.sock  in another
 # terminal, then  scripts/dev.sh -- --backend socket=/tmp/riserbot-test.sock
 set -euo pipefail
 src="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -388,7 +388,7 @@ scripts/dev.sh -- --backend socket=/tmp/riserbot-test.sock     # 此時還沒開
 終端 A（保持開著）：
 
 ```bash
-build/linux/fake-riserbotd --name /tmp/riserbot-test.sock
+build/linux/<path>/fake-riserbotd --name /tmp/riserbot-test.sock
 ```
 
 終端 B：
