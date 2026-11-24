@@ -40,6 +40,7 @@
 | 2026-11-24 | 版面重整：頂層頁面 5 頁（主畫面、電腦、應用、模組、其他功能），左側導覽列改為右緣指示點；天氣、日曆、設定、番茄鐘設定改成從「其他功能」（或首頁卡片、Wi-Fi 圖示、日曆提醒）開啟的 App 畫面（`ScreenStack`，右側滑入，返回箭頭 / 往左滑 / Alt+Left 退出）；番茄鐘設定自設定分類獨立 | PC mock（`check.ps1` 88 組截圖 + lint，含 `--screen` 各畫面、設定各分類、設定畫面上的彈窗、1280×720）通過。**未驗證**：往左滑退出與滑桿拖曳的手勢競爭、點指示點跳頁、返回流程的實際觸控操作（無自動化輸入）；Pi 實機 |
 | 2026-11-24 | 實作 riserbotd M1 後端（C11 + Mongoose 7.24，vendored 於 `third_party/mongoose`，GPL-2.0-only 選項）。**Mongoose 外部 fd 已確認可行**：`mg_wrapfd` 包住自建的 AF_UNIX listening fd，設 `is_listening=1`，accept 與讀寫都走同一個 event loop，維持單執行緒，不需備案。設定檔 `RISERBOT_CONFIG`、socket 路徑 `RISERBOT_SOCK` 可用環境變數覆寫（PC 開發用）。番茄鐘 `autoNext=false` 時下一階段以 `paused` 狀態等待 resume；長休息結束回 idle | 見下方限制 |
 | 2026-11-24 | UI 端 `RiserbotClient`：`QLocalSocket` + NDJSON，斷線自動重連（0.5→1→2→5 秒），斷線期間指令丟棄不排隊；`--backend mock\|socket[=名稱]` 擇一（預設 mock）；fake-riserbotd 用 Qt（`QLocalServer`），Linux 上 `QLocalSocket` 是 Unix socket（Windows 為具名管道，名稱不含路徑） | WSL（Qt 6.8.3、offscreen）：`ctest` 全過；Linux fake（WSL2 + WSLg）：（Task 7 後填實際結果）。**Pi 實機未驗證**，fake 未對 riserbotd M1 驗證。待辦：schema 仍是草稿、`agent.schema.json` 未建、`pc.stats` 溫度 null 顯示為「-1°C」、`module.update.result` 失敗只記警告 |
+| 2026-11-24 | 修正 `RiserbotClient` 重連：連線被拒時 Qt 在 `ConnectingState` 就發 `errorOccurred`，原本只在 `UnconnectedState` 才排下一次重試，所以伺服器離線後只重試一次就停（啟動時 riserbotd 尚未就緒也會）。改成除 `PeerClosedError` 外、非已連線的錯誤都排重試；新增 `keepsRetryingWhileServerIsDown` 測試（修正前失敗、修正後通過） | WSL（Qt 6.8.3、offscreen）：`ctest` 全過；UI + fake-riserbotd 實測 Ctrl+C 再重啟 fake，UI 自動重連（socket ESTAB）。UI 畫面上「已連線／離線」文字未截圖確認；Pi 實機未驗證 |
 
 ## 下一步
 
