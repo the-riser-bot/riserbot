@@ -83,7 +83,7 @@ flowchart LR
 |---|---|
 | View | `HomePage`（時間、天氣、下一個行程、番茄鐘）、`PcPage`、`CalendarPage`、`ModulesPage`、`SettingsPage`；左側導覽列 + 上下滑動循環換頁（`LoopPages`） |
 | ViewModel | `WeatherViewModel`、`CalendarViewModel`、`PcViewModel`、`PomodoroViewModel`、`ModuleListModel`；`Q_PROPERTY` + `NOTIFY` 公開狀態，`Q_INVOKABLE` 提供指令，`QML_ELEMENT` / `QML_SINGLETON` 註冊 |
-| Model | `RiserbotClient`：`QLocalSocket` 連線、`readLine()` 逐行解析 NDJSON、自動重連，依訊息 `type` 分派給 ViewModel；ViewModel 的 `commandRequested(type, args)` 經它序列化後送出 |
+| Model | `RiserbotClient`：`QLocalSocket` 連線、`readLine()` 逐行解析 NDJSON、自動重連，依訊息 `type` 分派給 ViewModel；ViewModel 的 `commandRequested(type, args)` 經它序列化後送出 （M1 已實作；PC 以 fake-riserbotd 驗證，Pi 實機未驗證）|
 
 - 等比例顯示：以 800×480（5:3）為設計尺寸，根 Item 依 `min(寬/800, 高/480)` 縮放並置中；800×480 螢幕為 1:1，1280×720 時為 1.5 倍（上下各留 0 像素、左右各留約 40 像素）
 - 開發：PC 上用 Qt Creator 跑桌面版、連 mock 後端；部署到 Pi 時原生編譯或交叉編譯 aarch64
@@ -209,7 +209,7 @@ stateDiagram-v2
 - UI 保留最近 60 秒畫 sparkline；離線時顯示開機按鈕
 
 ### F6 擴充模組管理（USB 2.0）
-- 兩個模組槽：左側（slot 0）、右側（slot 1）；UI 的 `ModuleListModel` 固定兩列。協定已在 `module.schema.json` 草稿以 `slot`（0 = 左、1 = 右）定義；UI 目前的 `module.update` 還送 `row`，實作 `RiserbotClient` 時改為 `slot`
+- 兩個模組槽：左側（slot 0）、右側（slot 1）；UI 的 `ModuleListModel` 固定兩列。協定已在 `module.schema.json` 草稿以 `slot`（0 = 左、1 = 右）定義
 - 模組 MCU：STM32C071（Cortex-M0+ 48 MHz、128 KB flash、24 KB RAM、免晶振 USB FS、內建 USB DFU bootloader）；開發期用 Nucleo-C071RB
 - udev 規則依 VID/PID 建立 `/dev/riserbot/module-N`
 - 協定：CDC-ACM，COBS + CRC16；訊息 `HELLO`、`GET`、`SET`、`EVENT`、`PING`
@@ -325,7 +325,7 @@ flowchart LR
 
 已決：螢幕 Waveshare 5-DSI-TOUCH-A、TLS 用 mbedTLS、模組 MCU 用 STM32C071、UI 與 riserbotd 用本機 Unix socket + NDJSON（2026-11-23）。
 
-待補：桌面端通道（`/ws/agent`）的 schema 尚未建立，M2 前補 `agent.schema.json`；UI 設定項 `system.backend` 目前存的是 `ws://…/ws/ui`，實作 `RiserbotClient` 時要改為 socket 路徑（開發時可用環境變數覆寫，PC 上的 mock 不受影響）。
+待補：桌面端通道（`/ws/agent`）的 schema 尚未建立，M2 前補 `agent.schema.json`。
 
 ## 參考
 - Qt for Embedded Linux：https://doc.qt.io/qt-6/embedded-linux.html

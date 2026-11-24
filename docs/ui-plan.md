@@ -102,7 +102,7 @@ device/ui/
 | 設定項「只存值、尚無實際效果」 | `weather.interval`、`calendar.sound / sync / google / outlook`、`pomodoro.sound`、`system.brightness / nightDim`、`pc.wakeRetries / wakeTimeout` 等，等 riserbotd 實作後才有作用 |
 | 登出 / 鎖定 | 只送指令（`pc.logout`、`pc.lock`），等桌面端實作 |
 | Pi 實機（觸控、效能、5-DSI-TOUCH-A 橫放） | 未驗證，M0 |
-| `RiserbotClient`（QLocalSocket）取代 MockBackend | M1 |
+| `RiserbotClient`（QLocalSocket）取代 MockBackend | 已實作（PC） |
 | 交叉編譯 aarch64、systemd service | M0 / M1 |
 
 ## 7. 風險
