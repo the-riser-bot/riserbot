@@ -59,7 +59,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 
 - **頂列**：左 = 時鐘 + 日期（電源選單已移到「快速啟動」卡片的電源按鈕）；右 = 同一個外框內的 Wi-Fi（或 LAN）與 PC 圖示（PC 在線時亮燈、開機中閃爍）。
 - **指示點**：右緣垂直的頁面指示點（`PageDots.qml`，寬 `Theme.dotsW` 20px，目前頁為拉長的 pill），可點擊跳頁；上下滑換頁並循環（`LoopPages.qml`）。沒有導覽列。
-- **App 畫面**（`ScreenStack.qml` + `AppScreen.qml`）：天氣、日曆、設定、番茄鐘設定是從右側滑入、蓋在頁面上的全螢幕畫面（狀態列保持），上方有 52px 標題列（返回箭頭、圖示、標題）。返回箭頭、往左滑（水平 ≥ 80px 且明顯大於垂直位移）或 `Alt+Left`（dev）退出一層，回到進來的那一頁。同一時間只有一個畫面。
+- **App 畫面**（`ScreenStack.qml` + `AppScreen.qml`）：天氣、日曆、番茄鐘、系統設定是從右側滑入、蓋在頁面上的全螢幕畫面（狀態列保持），上方有 52px 標題列（返回箭頭、圖示、標題）。返回箭頭、往右滑（水平 >= 80px 且明顯大於垂直位移）或 `Alt+Left`（dev）退出一層，回到進來的那一頁。同一時間只有一個畫面。
   - 內容約定：畫面內容元件可提供 `topInset`、`screenTitle`、`screenIcon`、`back()`（回傳 `true` = 已自行消化返回，例如設定子頁先退回清單）；`ScreenStack` 把 `topInset` 設為 `Theme.gap`。
   - 手勢優先：會自己處理水平拖曳的控制項設 `blocksSwipeBack: true`（目前只有 `RbSlider`），`ScreenStack` 以按下位置所在的項目及祖先判斷，命中就不當成返回。
   - 入口：其他功能頁的磚（`OthersPage.qml`）、首頁天氣卡 / 番茄鐘卡、狀態列 Wi-Fi 圖示（設定 > 系統）、日曆提醒的「開啟日曆」。彈窗層級高於畫面（畫面 z=50、狀態列 z=60、彈窗 90–110），所以設定裡的選擇 / 確認彈窗不會被蓋住。
