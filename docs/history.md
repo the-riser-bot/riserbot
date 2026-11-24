@@ -11,7 +11,8 @@
 | Material 3 外觀 | 色彩、元件、圖示、彈窗完成；背景拼貼已移除 | 僅 PC 截圖驗證；Pi 實機未驗證 |
 | 設定項 | 部分只存值、尚無效果 | 待 riserbotd 實作 |
 | 協定 `shared/contracts/` | `launcher` 已有；`ipc`、`pomodoro`、`pc`、`weather`、`calendar`、`module` 為草稿（UI ↔ riserbotd） | 草稿未經程式驗證；桌面端通道 `agent.schema.json` 待補 |
-| riserbotd、桌面端、模組韌體 | 目錄已建，尚無實作 | M1 起 |
+| riserbotd（`device/backend`） | M1 後端部分完成：Mongoose 骨架、UI IPC（Unix socket + NDJSON、hello→快照→sync.done、單一連線取代舊連線）、config 模組、番茄鐘狀態機。天氣、日曆、WoL、模組、`/ws/agent`、REST、`network.status`、`pc.*` 尚未做 | 僅 WSL（x86-64 Linux）建置，單元測試與 IPC 整合測試通過（含 ASan/UBSan）；未在 Pi 實機驗證，未與真的 UI 連線（`RiserbotClient` 由另一位 agent 負責） |
+| 桌面端、模組韌體 | 目錄已建，尚無實作 | M2 起 |
 | 硬體 `03_Hardware_Riserbot/`、機構 `01_...` | 目錄已建 | 以各自 README 為準 |
 
 ## 決策
@@ -37,9 +38,12 @@
 | 2026-11-24 | 主畫面天氣卡移除重新整理鈕（天氣頁仍有）；PC 電源選單從狀態列左上角移到「快速啟動」卡片（首頁、應用頁）右上角的電源按鈕，改為置中對話框、背景變暗；scrim 加深到 50% | PC mock 截圖驗證；Pi 未驗證 |
 | 2026-11-24 | Linux 看不到中文字：`loadFonts` 改為只採用系統實際存在的繁中字型（Noto Sans TC / CJK TC、WenQuanYi、Droid Sans Fallback…，都沒有時依書寫系統查），啟動時記錄 CJK 字型，找不到就警告；放進 `fonts/` 的 Noto Sans TC .ttf 也會被載入 | PC（MinGW）僅確認編譯通過。**未驗證**：Linux／Pi 實機是否顯示中文（需 `fc-list :lang=zh-tw` 有結果，或 `apt install fonts-noto-cjk`）；是否內建 Noto Sans TC 進版控待決定（授權 OFL、檔案大小） |
 | 2026-11-24 | 版面重整：頂層頁面 5 頁（主畫面、電腦、應用、模組、其他功能），左側導覽列改為右緣指示點；天氣、日曆、設定、番茄鐘設定改成從「其他功能」（或首頁卡片、Wi-Fi 圖示、日曆提醒）開啟的 App 畫面（`ScreenStack`，右側滑入，返回箭頭 / 往左滑 / Alt+Left 退出）；番茄鐘設定自設定分類獨立 | PC mock（`check.ps1` 88 組截圖 + lint，含 `--screen` 各畫面、設定各分類、設定畫面上的彈窗、1280×720）通過。**未驗證**：往左滑退出與滑桿拖曳的手勢競爭、點指示點跳頁、返回流程的實際觸控操作（無自動化輸入）；Pi 實機 |
+| 2026-11-24 | 實作 riserbotd M1 後端（C11 + Mongoose 7.24，vendored 於 `third_party/mongoose`，GPL-2.0-only 選項）。**Mongoose 外部 fd 已確認可行**：`mg_wrapfd` 包住自建的 AF_UNIX listening fd，設 `is_listening=1`，accept 與讀寫都走同一個 event loop，維持單執行緒，不需備案。設定檔 `RISERBOT_CONFIG`、socket 路徑 `RISERBOT_SOCK` 可用環境變數覆寫（PC 開發用）。番茄鐘 `autoNext=false` 時下一階段以 `paused` 狀態等待 resume；長休息結束回 idle | 見下方限制 |
 
 ## 下一步
 
-M0 Pi 實機（螢幕、觸控、eglfs）→ M1 `RiserbotClient` 取代 MockBackend、番茄鐘、`/api/config`。
+M0 Pi 實機（螢幕、觸控、eglfs）→ M1 剩餘：UI 端 `RiserbotClient`（另一位 agent）、桌面端 `/api/config` REST（riserbotd 尚未提供）。
+
+riserbotd 目前「只存值、尚無效果」或未驗證：`system.brightness`／`nightDim`（背光尚未寫入）、`weather.*`、`calendar.*`、`pc.*`、`locale`（只存與廣播 `config.changed`，不重抓天氣）；番茄鐘「今日完成數」只在記憶體，重啟歸零（SQLite 統計未做）；番茄鐘提示音由 UI 負責；`config.json` 的 `weather.apiKey` 以明文存於權限 600 的檔案。
 
 版面重整（待設計文件確認）：主畫面（預設）／電腦狀態／應用程式／擴充模組／其他功能（天氣、日曆、設定、番茄鐘設定），點入為類 Android App 畫面（左上返回或左滑退出），左側導覽列改為點擊顯示。

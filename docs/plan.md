@@ -72,7 +72,7 @@ flowchart LR
 ` 結尾）；單行上限 64 KiB，超過就關閉連線；訊息一律有 `type`，其餘欄位依各 schema（沒有通用的請求 id，結果以狀態訊息回推）
   - 連線流程：UI 送 `hello`（帶 `proto` 版本）→ riserbotd 回 `hello.ack`，接著**依固定順序推送一次完整狀態快照**（`config.snapshot`、`network.status`、`pc.*`、`pomodoro.state`、`weather.*`、`calendar.events`、`launcher.catalog`、`module.*`）→ `sync.done`；之後只推變化。UI 重連時流程相同，所以後端重啟不會讓 UI 停在舊資料
   - 斷線：UI 以退避重連（0.5 → 1 → 2 → 5 秒封頂）；斷線期間 UI 顯示「後端離線」狀態，指令不排隊、直接丟棄
-  - 實作：socket fd 交給 Mongoose 的 event loop 以維持單執行緒（**需確認鎖定的 Mongoose 版本支援包裝外部 fd**；若不支援，備案是獨立 epoll 執行緒加 `mg_wakeup`，會破壞單執行緒原則，屆時先記入 history.md 再做）
+  - 實作：socket fd 交給 Mongoose 的 event loop 以維持單執行緒（已用 Mongoose 7.24 的 `mg_wrapfd` 驗證可行，見 history.md 2026-11-24）
   - 訊息定義見 `shared/contracts/ipc.schema.json` 與各功能的 `*.schema.json`
 - TLS：mbedTLS（編譯時 `-DMG_TLS=MG_TLS_MBED`，連結 `libmbedtls`），CA 憑證用系統的 `/etc/ssl/certs/ca-certificates.crt`
 - JSON：先用 Mongoose 內建的 `mg_json_*`
@@ -234,7 +234,7 @@ sequenceDiagram
 
 ### F7 語言設定（繁體中文 / English）
 - 設定值 `locale`：`zh_TW`（預設）或 `en`，存在 Pi 的 `config.json`；Pi 設定頁和桌面端都能切換，切換後立即生效、不需重開
-- riserbotd 改變 `locale` 時廣播 `config.locale_changed` 給 UI 與桌面端
+- riserbotd 改變 `locale` 時，UI 以一般的 `config.changed`（含 `locale`）得知；桌面端的 `config.locale_changed` 待 `agent.schema.json` 定義
 - 後端不產生顯示文字：只送狀態碼與數值，翻譯一律在 UI 端做；唯一例外是 OpenWeather 的天氣描述，呼叫時帶 `lang=zh_tw` 或 `lang=en`，切換後立即重新抓取
 - 日曆事件標題照原文顯示，不翻譯
 
@@ -258,7 +258,7 @@ sequenceDiagram
     U->>UI: 設定頁選 English
     UI->>P: config.set {locale: en}（IPC）
     P->>P: 寫入 config.json、重新抓天氣（lang=en）
-    P-->>UI: config.locale_changed {en}
+    P-->>UI: config.changed {locale: en}
     P-->>D: config.locale_changed {en}
     UI->>UI: 載入 riserbot_en.qm → retranslate()
     D->>D: CurrentUICulture = en
