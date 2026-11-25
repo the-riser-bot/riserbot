@@ -47,6 +47,7 @@
 | 2026-11-26 | 今日摘要（AI 實作）：後端加入Arm Soc 的 cmake config，remote debug 功能，並且真實跑一遍上傳，Debug，以及在pi上運作socat並傳送相關schema (如 `{"type":"hello","proto":1,"client":"riserbot-ui"}`) | 先在部署到真實環境前，用Debug模式確認在pi電腦上初步功能可正常運作 |
 | 2026-11-26 | 新增開發映像腳本 `console/image/`（`build.sh`、`config/riserbot-dev.yaml`、`layer/riserbot-dev.yaml`）：rpi-image-gen、Debian 13 trixie arm64 lite（CM4 Lite／SD）、Qt 6.8 執行環境（eglfs、Material、`fonts-noto-cjk`）、rsync／gdbserver／socat／avahi；不編譯，程式靠 deploy.sh 以 rsync/ssh 上傳；密碼與 ssh 公鑰由環境變數傳入不進版控 | PC（WSL Ubuntu）：`ig metadata --lint` 通過、`ig config` 能解析、`ig layer --describe` 依賴解析正常（用上游 rpi-image-gen v2.9.0（tag，已由 85a9345 改為固定 v2.9.0）的 `bin/ig`）。**未驗證**：實際 `build`（未安裝 mmdebstrap 等依賴、未跑）、燒錄與 CM4 開機、套件名稱在 trixie 實際可裝（僅查 packages.debian.org）、eglfs 能否啟動、Material 樣式是否含在 `qml6-module-qtquick-controls`、CM4 eMMC 版需另設（目前 SD／Lite）、DSI 螢幕 overlay 尚未加入 |
 | 2026-11-26 | 今日摘要（AI 實作）：doc文件加入coding style指引 (參考 `https://github.com/SLMT/google-cpp-style-guide-zh-tw` 並簡單化)，並將後端的程式碼做一遍註解的補全與流程圖 | 後續要新增功能，或者要維護功能上都更好理解程式碼在幹嘛 |
+| 2026-11-26 | Pi UI 加入部署／除錯腳本 `device/ui/scripts/setup-pi.sh`（ssh 安裝編譯器與 Qt dev 套件、檢查 video/render/input 群組）與 `deploy.sh [--no-build] [--run \| --debug] [-- app args]`（rsync 原始碼 → **在 Pi 上建置**（選方案 B，非交叉編譯）→ eglfs 執行或 gdbserver，除錯時把帶符號執行檔取回 `build/pi/`）；開發映像 layer 同步加入 Qt dev 套件與編譯工具，與 setup-pi.sh 的清單保持一致 | 僅 `bash -n` 語法檢查。**未驗證**：實際在 Pi 上建置（套件名稱在 trixie 是否齊全、CM4 首次編譯時間）、eglfs 啟動與觸控、gdbserver 與 VS Code 連線、`launch.json.example` 尚缺 `Pi: riserbot-ui` 設定（交由貢獻者新增）、映像重建後 Pi 磁碟空間是否足夠 |
 
 ## 下一步
 
