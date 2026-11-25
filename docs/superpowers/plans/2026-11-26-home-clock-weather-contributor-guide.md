@@ -86,7 +86,7 @@ scripts/dev.sh -- --screen settings --section 3 --lang en
 
 Before（節錄）：
 ```qml
-        { key: "lcd",    family: "Doto",   scale: 1.0, weight: Font.Bold,   label: qsTr("LCD dot matrix") },
+        { key: "lcd",    family: "Pixelify Sans", scale: 1.0, weight: Font.Normal, label: qsTr("LCD dot matrix") },
         { key: "bentham", family: "Bentham", scale: 1.0, weight: Font.Normal, label: qsTr("Bentham") },
 ```
 我看截圖的初步觀察（請你用眼睛確認，不要照抄）：
@@ -129,7 +129,7 @@ After：
 **第 79 行（字體）**，句尾「全部使用標準字重」之前加：
 
 ```
-首頁時鐘另有 5 種字體（`Theme.clockFonts`）：Google Sans Flex、Doto（LCD 點矩陣，可變字型已固定成 Bold 靜態檔 `Doto-Bold.ttf`）、Press Start 2P、Bentham、Bungee，皆 OFL 1.1，授權檔在 `fonts/licenses/`。
+首頁時鐘另有 5 種字體（`Theme.clockFonts`）：Google Sans Flex、Pixelify Sans（LCD 點矩陣，可變字型已固定成 Regular 靜態檔 `PixelifySans-Regular.ttf`）、Press Start 2P、Bentham、Bungee，皆 OFL 1.1，授權檔在 `fonts/licenses/`。
 ```
 
 **第 80 行（狀態列）**，在「左 = 時鐘、日期」後面補：
@@ -151,7 +151,7 @@ After：
 在「決策」表（第 22 行後面，依日期新增在表尾）新增一列，欄位：日期｜決策｜理由／取代關係：
 
 ```
-| 2026-11-26 | 首頁左上改為時間＋日期＋天氣合併卡（`ClockWeatherCard`）；時鐘 5 種字體（Google Sans Flex、Doto、Press Start 2P、Bentham、Bungee）× 3 種排版（橫排、直排、類比），設定 > 外觀新增 `appearance.clockFont`／`appearance.clockLayout`；狀態列時鐘在首頁隱藏；`WeatherCard` 只留天氣畫面用的版本。僅 PC mock 截圖驗證（`scripts/check.sh` 125+ 張、`tst_clockmath` 5 項通過），Pi 實機字體渲染與 CM4 效能未驗證 | 原本想用 Petitinho，授權不明改用 Bungee（OFL）；Doto 是可變字型，固定成 Bold 靜態檔避免輪廓重疊；類比表盤不使用字體設定 |
+| 2026-11-26 | 首頁左上改為時間＋日期＋天氣合併卡（`ClockWeatherCard`）；時鐘 5 種字體（Google Sans Flex、Pixelify Sans、Press Start 2P、Bentham、Bungee）× 3 種排版（橫排、直排、類比），設定 > 外觀新增 `appearance.clockFont`／`appearance.clockLayout`；狀態列時鐘在首頁隱藏；`WeatherCard` 只留天氣畫面用的版本。僅 PC mock 截圖驗證（`scripts/check.sh` 125+ 張、`tst_clockmath` 5 項通過），Pi 實機字體渲染與 CM4 效能未驗證 | 原本想用 Petitinho，授權不明改用 Bungee（OFL）；Pixelify Sans 是可變字型，固定成 Bold 靜態檔避免輪廓重疊；類比表盤不使用字體設定 |
 ```
 
 「目前成果」表（第 10 行）的 Pi UI 那列，備註欄後面補「；首頁時鐘卡與字體僅 PC 截圖驗證」。
@@ -162,7 +162,7 @@ After：
 
 沒有檔案要改。部署：`FE/scripts/deploy.sh`（見檔頭說明）。在 CM4 上逐項看：
 
-1. 三種排版 × 五種字體：有無截斷、重疊、字體缺字（Doto、Press Start 2P 只有數字與冒號要正常）。
+1. 三種排版 × 五種字體：有無截斷、重疊、字體缺字（Pixelify Sans、Press Start 2P 只有數字與冒號要正常）。
 2. 切換設定時卡片更新是否順暢，類比表盤每分鐘走針是否流暢（沒有掉格）。
 3. 首頁與其他頁切換時，狀態列的時鐘出現／消失有沒有閃一下。
 4. CPU 使用率有沒有比改之前明顯升高（`top`）。
