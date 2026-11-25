@@ -8,6 +8,7 @@ These rules apply to every contributor, human or AI.
 - Overview: [README.md](README.md)
 - Architecture and specs: [docs/plan.md](docs/plan.md) §2–6
 - Pi UI plan: [docs/ui-plan.md](docs/ui-plan.md)
+- Coding style: [docs/coding-style.md](docs/coding-style.md)
 - Decisions and current status: [docs/history.md](docs/history.md)
 
 ## Workflow
@@ -30,6 +31,10 @@ These rules apply to every contributor, human or AI.
 - State is sent as codes; text is translated in QML with `qsTr()`. Update `i18n/riserbot_zh_TW.ts` (and English) with every new string.
 - Verify the Pi UI on PC with the mock backend: `device/ui/scripts/dev.ps1`, screenshots via `shot.ps1`.
 - Settings and secrets live in `/etc/riserbot/config.json` on the Pi; never put them in code or commits.
+
+## Coding style
+
+Follow [docs/coding-style.md](docs/coding-style.md): file layout (`.h`/`.cpp`), naming, formatting, and comments (every source file starts with a flowchart). Update that file, not this one, when a rule changes.
 
 ## Ground rules
 

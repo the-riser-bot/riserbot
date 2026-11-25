@@ -44,6 +44,8 @@
 | 2026-11-25 | riserbotd M1 在 PC 上真實時間跑完一輪（plan Task 8）：hello → `hello.ack`／`config.snapshot`／`pomodoro.state`(idle)／`sync.done`；`config.set`（focus=1、short=1）回 `config.changed`；`pomodoro.start` 後 `remaining` 60→59…，約 60 秒後自動轉 `short_break`（`today`=1、`round`=1）；`pomodoro.stop` 回 idle；結束行程後 `ui.sock` 被刪除、`config.json` 權限 `-rw-------` | 環境：PC（WSL，x86-64 Linux），手動 Python client。**Pi 實機未驗證**，未與真的 UI 連線 |
 | 2026-11-25 | 今日摘要（AI 實作）：`RiserbotClient` + `--backend` + fake-riserbotd + 離線狀態 + `module.update` slot；重連修正；riserbotd M1 骨架（Mongoose、UI IPC、設定檔、番茄鐘）；`scripts/` 新增 `_qt/check/dev/shot.sh`（取代 `.ps1`，改在 WSL／Linux 執行）；補 M1 後端計畫與 client 設計文件 | 皆為 PC（WSL）驗證；`.ps1` 已移除，Windows 不再有腳本；Pi 實機未驗證 |
 | 2026-11-25 | 今日摘要（貢獻者自行修改）：App 畫面改為**右滑**離開（`ScreenStack.qml`）；「設定」排到「其他功能」最後（`OthersPage.qml`）；字型改為只採用系統已安裝的繁中字型並在缺字時警告（Linux 缺 CJK）。同日修訂 client 計畫文件（Task 7 的 fake 路徑與腳本說明） | 右滑退出的手勢競爭、Pi 實機未驗證；注意：上方 11-24 版面重整列的「往左滑退出」已過時（`ui-plan.md` 已是右滑） |
+| 2026-11-26 | 今日摘要（AI 實作）：後端加入Arm Soc 的 cmake config，remote debug 功能，並且真實跑一遍上傳，Debug，以及在pi上運作socat並傳送相關schema (如 `{"type":"hello","proto":1,"client":"riserbot-ui"}`) | 先在部署到真實環境前，用Debug模式確認在pi電腦上初步功能可正常運作 |
+| 2026-11-26 | 今日摘要（AI 實作）：doc文件加入coding style指引 (參考 `https://github.com/SLMT/google-cpp-style-guide-zh-tw` 並簡單化)，並將後端的程式碼做一遍註解的補全與流程圖 | 後續要新增功能，或者要維護功能上都更好理解程式碼在幹嘛 |
 
 ## 下一步
 
