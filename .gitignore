@@ -20,12 +20,6 @@ CMakeLists.txt.user*
 .moc/
 .uic/
 
-# .NET / Avalonia
-.vs/
-*.user
-*.suo
-publish/
-
 # STM32 / embedded
 .settings/
 Debug/
@@ -61,3 +55,6 @@ Thumbs.db
 
 # Claude Code local
 .claude/settings.local.json
+
+# rpi-image-gen
+work/
