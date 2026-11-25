@@ -1,6 +1,6 @@
 # Pi UI 版面重整：五頁 + 「其他功能」 + App 畫面 — 設計文件
 
-狀態：待確認（2026-11-24）｜範圍：`02_Software_Riserbot/device/ui`（Qt 6 QML）｜前置：Material 3 改版（分支 `feature/m3-ui`）
+狀態：待確認（2026-11-24）｜範圍：`02_Software_Riserbot/device/frontend`（Qt 6 QML）｜前置：Material 3 改版（分支 `feature/m3-ui`）
 
 ## 目的
 
@@ -82,7 +82,7 @@
 
 ### 7. 文件與翻譯
 
-- 更新 `docs/ui-plan.md`（頁面表、導覽列段落改為指示點 + 畫面堆疊、目錄）、`docs/history.md`（決策與驗證；Pi 未驗證）。
+- 更新 `docs/frontend-plan.md`（頁面表、導覽列段落改為指示點 + 畫面堆疊、目錄）、`docs/history.md`（決策與驗證；Pi 未驗證）。
 - 新字串（「其他」等）一律 `qsTr()`，更新 `riserbot_zh_TW.ts`。
 - 既有已定案的規則不變：頁面標題沿用已翻譯的「天氣」「日曆」「設定」「番茄鐘」字串。
 

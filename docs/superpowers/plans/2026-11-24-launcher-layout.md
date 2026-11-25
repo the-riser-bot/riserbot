@@ -17,7 +17,7 @@
 - 設計空間 800×480，stage 縮放；彈窗層級：提醒 90、選單 95、選擇 100、模組 105、確認 110（不變）；新增 `ScreenStack` z = 50，狀態列 z = 60。
 - 頁面編號用具名常數，程式碼不得再出現 `goTo(<數字>` / `navigate(<數字>`。
 - 新字串 `qsTr()` 並更新 `i18n/riserbot_zh_TW.ts`；一項完成一個 commit，commit 訊息結尾加執行環境提供的 attribution 行。
-- 指令預設在 `02_Software_Riserbot/device/ui`（下稱 `UI`），PowerShell；每個 PowerShell 呼叫先 `Set-Location` 到 `UI`（工作目錄不保證保留）。
+- 指令預設在 `02_Software_Riserbot/device/frontend`（下稱 `UI`），PowerShell；每個 PowerShell 呼叫先 `Set-Location` 到 `UI`（工作目錄不保證保留）。
 - 驗證指令：`.\scripts\dev.ps1 -NoRun` 後 `.\scripts\check.ps1`（結束碼 0 = 通過）。這個專案沒有 QML 單元測試框架；本計畫的「測試」= `check.ps1` 截圖矩陣 + QML 警告掃描 + lint，加上明確標示的手動檢查。
 
 ## 與 spec 的差異（已決定）
@@ -41,7 +41,7 @@
 - Commit: `docs/superpowers/specs/2026-11-24-launcher-layout-design.md`、`docs/superpowers/plans/2026-11-24-launcher-layout.md`
 
 - [ ] **Step 1:** 確認目前在 `feature/m3-ui` 且已乾淨建置（`.\scripts\dev.ps1 -NoRun`，結束碼 0）。`git switch -c feature/launcher-layout`（接在 M3 分支之上）。
-- [ ] **Step 2:** 只提交上列兩份文件；其他未提交的檔案（`AGENTS.md`、`README*.md`、`docs/plan.md`、`docs/history.md`、`docs/ui-plan.md` 內的使用者既有改動、`shared/contracts/*.json`）一律不碰、不提交。
+- [ ] **Step 2:** 只提交上列兩份文件；其他未提交的檔案（`AGENTS.md`、`README*.md`、`docs/plan.md`、`docs/history.md`、`docs/frontend-plan.md` 內的使用者既有改動、`shared/contracts/*.json`）一律不碰、不提交。
 
 ---
 
@@ -143,10 +143,10 @@
 ### Task 5: 收尾（矩陣、文件、翻譯、最終驗證）
 
 **Files:**
-- Modify: `UI/scripts/check.ps1`、`UI/i18n/riserbot_zh_TW.ts`、`docs/ui-plan.md`、`docs/history.md`
+- Modify: `UI/scripts/check.ps1`、`UI/i18n/riserbot_zh_TW.ts`、`docs/frontend-plan.md`、`docs/history.md`
 
 - [ ] **Step 1:** `check.ps1` 矩陣補齊：四個 App 畫面 × 深 / 淺 × zh_TW / en（Task 1、2 已加則確認齊全）、`--screen settings --section 0..5`、`--screen settings --dialog 1|2`、`--screen weather` / `settings` 的 1280×720（深 / 淺）。`.\scripts\check.ps1 -Lint`，預期結束碼 0。
 - [ ] **Step 2:** `update_translations`，確認 0 個 `unfinished`、移除 `vanished`（導覽列相關標籤字串若不再使用則清掉）。
-- [ ] **Step 3:** `docs/ui-plan.md` 以「HEAD 內容 + 我的修改」方式提交（使用者在該檔有未提交的其他改動，不得一併提交）：頁面表改為 5 頁 + 其他功能 + App 畫面；導覽列段落改為指示點與畫面堆疊（含內容約定、手勢優先規則、彈窗層級）；開發選項 `--page 0-4`、`--screen`、`--section` 新編號、`Alt+Left`；目錄與 `check.ps1` 說明。`docs/history.md` 同樣方式加一列決策與驗證（PC mock；Pi 未驗證；手動檢查的實際結果）。
+- [ ] **Step 3:** `docs/frontend-plan.md` 以「HEAD 內容 + 我的修改」方式提交（使用者在該檔有未提交的其他改動，不得一併提交）：頁面表改為 5 頁 + 其他功能 + App 畫面；導覽列段落改為指示點與畫面堆疊（含內容約定、手勢優先規則、彈窗層級）；開發選項 `--page 0-4`、`--screen`、`--section` 新編號、`Alt+Left`；目錄與 `check.ps1` 說明。`docs/history.md` 同樣方式加一列決策與驗證（PC mock；Pi 未驗證；手動檢查的實際結果）。
 - [ ] **Step 4:** 乾淨重建 `.\scripts\dev.ps1 -Clean -NoRun`，再跑 `.\scripts\check.ps1 -Lint`，預期兩者皆 0。
 - [ ] **Step 5:** 提交文件與翻譯；`git status` 只剩使用者原有的未提交檔案。

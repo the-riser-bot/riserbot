@@ -6,7 +6,7 @@
 
 **Goal:** 實作 `device/backend/` 的 riserbotd 的 M1 部分：UI 經本機 Unix socket + NDJSON 與後端雙向溝通（含快照與重連），config 可讀寫並持久化，番茄鐘狀態機在後端運作。
 
-**Architecture:** C11 單執行緒，Mongoose 7.24 的 event loop。UI 通道不經 Mongoose 的 HTTP 監聽，而是自建 AF_UNIX listening fd，用 `mg_wrapfd` 併入 event loop。邏輯分三層：純邏輯（`pomodoro`，無 I/O、無時鐘）、狀態存取（`config`，型別化、驗證、原子寫檔）、傳輸（`ipc_ui`，框架、握手、分派）。`main.c` 只負責接線：環境變數、番茄鐘計時、訊號處理。
+**Architecture:** C11 單執行緒，Mongoose 7.24 的 event loop。UI 通道不經 Mongoose 的 HTTP 監聽，而是自建 AF_UNIX listening fd，用 `mg_wrapfd` 併入 event loop。邏輯分三層：純邏輯（`pomodoro`，無 I/O、無時鐘）、狀態存取（`config`，型別化、驗證、原子寫檔）、傳輸（`ipc_frontend`，框架、握手、分派）。`main.c` 只負責接線：環境變數、番茄鐘計時、訊號處理。
 
 **Tech Stack:** C11、Mongoose 7.24（vendored，GPL-2.0-only 選項）、CMake + Ninja、Python 3（整合測試）。
 
@@ -16,7 +16,7 @@
 
 ## Global Constraints
 
-- **只做後端。** UI 端的 `RiserbotClient`、`system.backend` 的值改成 socket 路徑，由另一位 agent 負責（見 `2026-11-24-riserbot-client.md`），本計畫不碰 `device/ui/`。
+- **只做後端。** UI 端的 `RiserbotClient`、`system.backend` 的值改成 socket 路徑，由另一位 agent 負責（見 `2026-11-24-riserbot-client.md`），本計畫不碰 `device/frontend/`。
 - 協定只依 `shared/contracts/` 實作；要改協定先改 schema 或 plan.md。本計畫發現的落差（`config.locale_changed`）已先改 plan.md，見 Task 7。
 - 狀態一律送碼與數值，後端不產生顯示文字。
 - 設定與密鑰在 `config.json`（預設 `/etc/riserbot/config.json`，權限 0600），不進程式碼或 commit。
@@ -30,7 +30,7 @@
 
 - plan.md 與 F7 序列圖寫「廣播 `config.locale_changed` 給 UI」，但 `ipc.schema.json` 沒有這個訊息。決定：UI 以 `config.changed`（含 `locale`）得知，桌面端的 `config.locale_changed` 等 `agent.schema.json`。plan.md 已改。
 - 快照順序在 schema 列了 `network.status`、`pc.*`、`weather.*` 等；本計畫只送 `hello.ack`、`config.snapshot`、`pomodoro.state`、`sync.done`。**UI 的 `RiserbotClient` 不能等其他訊息才算同步完成。**
-- `system.backend` 在後端是一般字串（預設改為 `/run/riserbot/ui.sock`），UI 仍會送 `config.set` 帶這個 key，所以後端要接受它，否則整批被拒。
+- `system.backend` 在後端是一般字串（預設改為 `/run/riserbot/frontend.sock`），UI 仍會送 `config.set` 帶這個 key，所以後端要接受它，否則整批被拒。
 - 番茄鐘 `autoNext=false` 的行為 schema 沒定義。決定：下一階段以 `paused`（記住原階段）等待 `pomodoro.resume`；長休息結束一律回 `idle`、`round` 回 1。
 
 ## Review Focus
@@ -61,7 +61,7 @@
 
 - [x] 下載 Mongoose 7.24 到 `third_party/mongoose/`，README 記錄版本與授權。
 - [x] 確認 `mg_wrapfd`、`mg_json_next`、`mg_timer_add`、`mg_pfn_iobuf` 存在。
-- [x] CMake：`mongoose`（`MG_TLS=MG_TLS_NONE`，mbedTLS 等 HTTPS client 再加）→ `rbcore`（`pomodoro.c`、`config.c`）→ `riserbotd`（`main.c`、`ipc_ui.c`）；三個 CTest。
+- [x] CMake：`mongoose`（`MG_TLS=MG_TLS_NONE`，mbedTLS 等 HTTPS client 再加）→ `rbcore`（`pomodoro.c`、`config.c`）→ `riserbotd`（`main.c`、`ipc_frontend.c`）；三個 CTest。
 - [x] 結論：`mg_wrapfd` + `is_listening=1` 可用，accept 與讀寫都走同一個 loop，不需備案。
 
 ### Task 2: 番茄鐘狀態機 ✅
@@ -99,19 +99,19 @@
 ### Task 4: UI IPC ✅
 
 **Files:**
-- Create: `BE/src/ipc_ui.{h,c}`
+- Create: `BE/src/ipc_frontend.{h,c}`
 
 **Interfaces:**
-- Produces：`ipc_hooks {bool (*command)(const char *type, struct mg_str msg); void (*snapshot)(void);}`；`bool ipc_ui_listen(mgr, path, hooks)`；`void ipc_ui_send(const char *json)`；`void ipc_ui_close(void)`。
+- Produces：`ipc_hooks {bool (*command)(const char *type, struct mg_str msg); void (*snapshot)(void);}`；`bool ipc_frontend_listen(mgr, path, hooks)`；`void ipc_frontend_send(const char *json)`；`void ipc_frontend_close(void)`。
 - Consumes：`config_*`、Mongoose（`mg_wrapfd`、`mg_json_*`、`mg_send`）。連線狀態存在 `c->data[0]`（0 等 hello、1 快照中、2 已同步）。
 
 - [x] 自建 AF_UNIX listening fd（非阻塞、`SOCK_CLOEXEC`），先 `unlink` 舊檔，權限 0660，存在 `riserbot` 群組就 `chown`（PC 上沒有此群組則略過）。
 - [x] 框架：逐行解析；單行 > 64 KiB 或累積超過 64 KiB 仍無換行 → `too_large` 並關閉。
-- [x] 握手：`hello` 驗 `proto == 1` 與 `client == "riserbot-ui"` → `hello.ack` → `config.snapshot` → hook 送模組快照 → `sync.done`；`proto` 不符回 `proto_mismatch` 並關閉。
+- [x] 握手：`hello` 驗 `proto == 1` 與 `client == "riserbot-frontend"` → `hello.ack` → `config.snapshot` → hook 送模組快照 → `sync.done`；`proto` 不符回 `proto_mismatch` 並關閉。
 - [x] 未握手的非 `hello` 訊息 → `not_ready`；壞 JSON → `bad_json`；缺 `type` 或未知 `type` → `bad_type`；以上都不斷線（除 `too_large`、`proto_mismatch`）。
 - [x] `config.set` → `config.changed`（或 `bad_args`）；`config.reset` → `config.snapshot`；其他交給 hook。
 - [x] 新連線取代舊連線；舊連線在讀到資料時也會被關閉。
-- [x] `ipc_ui_send`：只送給已進入快照的 client；沒有 client 就丟棄（plan.md：指令不排隊）。
+- [x] `ipc_frontend_send`：只送給已進入快照的 client；沒有 client 就丟棄（plan.md：指令不排隊）。
 
 ### Task 5: main 接線 ✅
 
@@ -119,9 +119,9 @@
 - Create: `BE/src/main.c`
 
 **Interfaces:**
-- Consumes：`pm_*`、`config_get_*`、`ipc_ui_listen / ipc_ui_send`。對外只有環境變數 `RISERBOT_SOCK`、`RISERBOT_CONFIG`、`RISERBOT_DEBUG`，沒有命令列參數。
+- Consumes：`pm_*`、`config_get_*`、`ipc_frontend_listen / ipc_frontend_send`。對外只有環境變數 `RISERBOT_SOCK`、`RISERBOT_CONFIG`、`RISERBOT_DEBUG`，沒有命令列參數。
 
-- [x] 環境變數：`RISERBOT_SOCK`（預設 `/run/riserbot/ui.sock`）、`RISERBOT_CONFIG`（預設 `/etc/riserbot/config.json`）、`RISERBOT_DEBUG`。
+- [x] 環境變數：`RISERBOT_SOCK`（預設 `/run/riserbot/frontend.sock`）、`RISERBOT_CONFIG`（預設 `/etc/riserbot/config.json`）、`RISERBOT_DEBUG`。
 - [x] `pomodoro.*` 命令 → 狀態機 → 一律回推 `pomodoro.state`（即使指令無效，讓 UI 取得目前狀態）。
 - [x] 200 ms 計時器，以 `mg_millis()` 累計整秒餵給 `pm_tick`；執行中每秒推送，階段改變也推送。
 - [x] 本地日期（`tm_yday`）改變時 `pm_reset_today`。
@@ -157,11 +157,11 @@
 目的：補上整合測試沒涵蓋的「真實時間下走完一個階段」，並讓 contributor 看到實際輸出。
 
 - [x] **Step 1:** `cmake -S . -B build -G Ninja && cmake --build build`，預期：無警告、產生 `build/riserbotd`。
-- [x] **Step 2:** 背景起 `riserbotd`：`RISERBOT_SOCK=$T/ui.sock RISERBOT_CONFIG=$T/config.json build/riserbotd`（`$T` 為 scratchpad 內的新目錄）。預期 log：`ui socket …/ui.sock`、`riserbotd up`。
-- [x] **Step 3:** 用手動 client（Python 或 `socat - UNIX-CONNECT:$T/ui.sock`）送 `{"type":"hello","proto":1,"client":"riserbot-ui"}`。預期依序收到 `hello.ack`、`config.snapshot`、`pomodoro.state`（`idle`）、`sync.done`。
+- [x] **Step 2:** 背景起 `riserbotd`：`RISERBOT_SOCK=$T/frontend.sock RISERBOT_CONFIG=$T/config.json build/riserbotd`（`$T` 為 scratchpad 內的新目錄）。預期 log：`ui socket …/frontend.sock`、`riserbotd up`。
+- [x] **Step 3:** 用手動 client（Python 或 `socat - UNIX-CONNECT:$T/frontend.sock`）送 `{"type":"hello","proto":1,"client":"riserbot-frontend"}`。預期依序收到 `hello.ack`、`config.snapshot`、`pomodoro.state`（`idle`）、`sync.done`。
 - [x] **Step 4:** 送 `config.set`：`{"type":"config.set","values":{"pomodoro.focus":1,"pomodoro.short":1}}`（1 分鐘是欄位下限），預期 `config.changed`；再送 `{"type":"pomodoro.start"}`。
 - [x] **Step 5:** 觀察約 60 秒：`pomodoro.state` 的 `remaining` 每秒遞減（60 → 0），歸零時自動變 `short_break`、`today` 為 1、`round` 仍為 1。
-- [x] **Step 6:** 送 `pomodoro.stop`，預期 `idle`；`kill` 行程後 `ui.sock` 已被刪除，`config.json` 存在且權限為 `-rw-------`。
+- [x] **Step 6:** 送 `pomodoro.stop`，預期 `idle`；`kill` 行程後 `frontend.sock` 已被刪除，`config.json` 存在且權限為 `-rw-------`。
 - [x] **Step 7:** 把結果（環境：PC，WSL）記入 `docs/history.md`；提交。
 
 > 第一次執行被使用者中斷；2026-11-25 重跑 Step 1–6 全部符合預期（PC，WSL，x86-64 Linux），結果見 history.md。
@@ -171,8 +171,8 @@
 依 AGENTS.md「留一小塊給 contributor」：
 
 - [ ] 在 Pi 上交叉編譯或原生編譯 `riserbotd`，以 systemd `RuntimeDirectory=riserbot` 啟動（單元檔尚未寫，屬 `device/system/`）。
-- [ ] `socat - UNIX-CONNECT:/run/riserbot/ui.sock`，手動送 `{"type":"hello","proto":1,"client":"riserbot-ui"}`，確認快照。
-- [ ] 確認 `riserbot` 群組與 socket 權限 0660 對 `riserbot-ui` 的使用者有效。
+- [ ] `socat - UNIX-CONNECT:/run/riserbot/frontend.sock`，手動送 `{"type":"hello","proto":1,"client":"riserbot-frontend"}`，確認快照。
+- [ ] 確認 `riserbot` 群組與 socket 權限 0660 對 `riserbot-frontend` 的使用者有效。
 - [ ] 把結果以「Pi 硬體」環境記入 history.md。
 
 ---
@@ -194,4 +194,4 @@
 
 - 重複？config 欄位表與 UI 的 `defaults()` 是兩份獨立的清單，新增設定項要兩邊同步；目前靠人工，若改動頻繁可考慮由 schema 產生。
 - 規則？沒碰 UI；無密鑰進程式碼；協定落差先改文件；範圍限於 M1。
-- 可更簡單？`ipc_ui` 的 hook 介面只有兩個函式，夠用；config 的 `parse` 與 `print` 共用欄位表，沒有再拆。
+- 可更簡單？`ipc_frontend` 的 hook 介面只有兩個函式，夠用；config 的 `parse` 與 `print` 共用欄位表，沒有再拆。

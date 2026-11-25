@@ -23,7 +23,7 @@
 ```mermaid
 flowchart LR
     subgraph PI["RiserBot（Raspberry Pi OS Lite）"]
-        UI["riserbot-ui<br/>Qt 6 QML（MVVM）"] <-->|"WebSocket"| BE["riserbotd<br/>C + Mongoose"]
+        UI["riserbot-frontend<br/>Qt 6 QML（MVVM）"] <-->|"WebSocket"| BE["riserbotd<br/>C + Mongoose"]
     end
     DESK["RiserBot.Desktop<br/>C++ / Qt 6（Win/Linux/macOS）"] <-->|"WebSocket /ws/agent"| BE
     BE -->|"WoL"| DESK

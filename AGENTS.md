@@ -7,7 +7,7 @@ These rules apply to every contributor, human or AI.
 
 - Overview: [README.md](README.md)
 - Architecture and specs: [docs/plan.md](docs/plan.md) §2–6
-- Pi UI plan: [docs/ui-plan.md](docs/ui-plan.md)
+- Pi UI plan: [docs/frontend-plan.md](docs/frontend-plan.md)
 - Coding style: [docs/coding-style.md](docs/coding-style.md)
 - Decisions and current status: [docs/history.md](docs/history.md)
 
@@ -29,7 +29,7 @@ These rules apply to every contributor, human or AI.
 
 - Protocol: only edit schemas in `02_Software_Riserbot/shared/contracts/`; UI, backend and desktop implement from them.
 - State is sent as codes; text is translated in QML with `qsTr()`. Update `i18n/riserbot_zh_TW.ts` (and English) with every new string.
-- Verify the Pi UI on PC with the mock backend: `device/ui/scripts/dev.ps1`, screenshots via `shot.ps1`.
+- Verify the Pi UI on PC with the mock backend: `device/frontend/scripts/dev.sh`, screenshots via `shot.sh`.
 - Settings and secrets live in `/etc/riserbot/config.json` on the Pi; never put them in code or commits.
 
 ## Coding style

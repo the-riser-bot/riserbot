@@ -1,4 +1,4 @@
-# riserbot-ui（Qt 6 Quick，C++ ViewModel）
+# riserbot-frontend（Qt 6 Quick，C++ ViewModel）
 
 > 對應 [plan.md](plan.md) §3.3、F1–F7｜螢幕 Waveshare 5-DSI-TOUCH-A，改用 800×480｜PC 開發版（mock 後端）可執行
 
@@ -39,7 +39,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
   ▼
 資料來源
   ├─ 現在：MockBackend（QML 名稱 Dev）
-  └─ M1：RiserbotClient（QLocalSocket → /run/riserbot/ui.sock，NDJSON），呼叫同一組 setXxx()
+  └─ M1：RiserbotClient（QLocalSocket → /run/riserbot/frontend.sock，NDJSON），呼叫同一組 setXxx()
 ```
 
 - 換後端時 QML 與 ViewModel 不用改。`Dev` 只在 mock 用（`Main.qml` 的快捷鍵），Pi 版要給空實作或移除。
@@ -84,7 +84,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 ## 5. 目錄
 
 ```
-device/ui/
+device/frontend/
 ├─ CMakeLists.txt
 ├─ src/        ViewModel、MockBackend、LocaleManager、main.cpp
 ├─ qml/        Main.qml、Clock.qml、theme/、components/、pages/、settings/

@@ -13,7 +13,7 @@ v1 要做 F1 天氣顯示、F2 電腦控制、F3 日曆通知、F4 番茄鐘、F
 ```mermaid
 flowchart LR
     subgraph PI["RiserBot（CM4）"]
-        UI["riserbot-ui<br/>Qt 6 QML"] <-->|"Unix socket<br/>NDJSON"| BE["riserbotd<br/>C + Mongoose"]
+        UI["riserbot-frontend<br/>Qt 6 QML"] <-->|"Unix socket<br/>NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
     DESK["桌面端<br/>C++ / Qt 6"] <-->|"ws /ws/agent<br/>REST /api/*"| BE
     BE -->|"WoL"| DESK
@@ -23,7 +23,7 @@ flowchart LR
 
 | 元件 | 技術 |
 |---|---|
-| riserbot-ui | Qt 6 Quick，QML View + C++ ViewModel（MVVM），eglfs |
+| riserbot-frontend | Qt 6 Quick，QML View + C++ ViewModel（MVVM），eglfs |
 | riserbotd | C + Mongoose |
 | 桌面端 | C++ / Qt 6 Quick（與 Pi UI 同一套工具鏈與 MVVM 做法），CMake，Windows → Linux → macOS |
 | 模組韌體 | C/C++，STM32C071 |
@@ -49,14 +49,14 @@ flowchart LR
 - 背光：`/sys/class/backlight/*/brightness`（0–255，0 最暗），riserbotd 提供亮度與夜間調暗設定
 - Qt 以 `QT_QPA_PLATFORM=eglfs` 直接全螢幕輸出，觸控用 libinput，不需要桌面環境或 compositor
 - 套件：apt 安裝 Qt 6（qtbase 含 QtNetwork 的 `QLocalSocket`、qtdeclarative、Quick Controls、Qt Linguist 工具；UI 不再需要 qtwebsockets）、`fonts-noto-cjk`、`avahi-daemon`
-- `riserbot-ui.service`、`riserbotd.service` 由 systemd 管理，當掉自動重啟
-- 開發映像：`02_Software_Riserbot/console/image/`（rpi-image-gen，Debian 13 trixie arm64 lite + 上述 apt 套件 + rsync/gdbserver/socat）；映像內不編譯，riserbotd／riserbot-ui 在 PC 交叉編譯後以 rsync / ssh 部署。`console/image/build.sh` 產生映像
+- `riserbot-frontend.service`、`riserbotd.service` 由 systemd 管理，當掉自動重啟
+- 開發映像：`02_Software_Riserbot/console/image/`（rpi-image-gen，Debian 13 trixie arm64 lite + 上述 apt 套件 + rsync/gdbserver/socat）；映像內不編譯，riserbotd／riserbot-frontend 在 PC 交叉編譯後以 rsync / ssh 部署。`console/image/build.sh` 產生映像
 
 ### 3.2 riserbotd
 | 模組 | 職責 |
 |---|---|
 | http | REST（給桌面端）：`/api/config`、`/api/status`、`/api/pair` |
-| ipc_ui | 本機 Unix socket 伺服器：推送狀態給 UI、接收 UI 的操作（見下方 IPC） |
+| ipc_frontend | 本機 Unix socket 伺服器：推送狀態給 UI、接收 UI 的操作（見下方 IPC） |
 | ws_agent | 桌面端配對驗證、指令轉送、heartbeat |
 | weather | 定時呼叫 OpenWeather、快取結果 |
 | calendar | 刷新 token、同步行程、排程提醒 |
@@ -67,8 +67,8 @@ flowchart LR
 
 - 單執行緒 event loop（`mg_mgr_poll`），計時器用 `mg_timer_add`
 - **Mongoose 的角色**：只對外服務桌面端（`/ws/agent`、REST）；另外作為 HTTPS client 呼叫 OpenWeather、Google、Microsoft。UI 不經過 Mongoose 的監聽側
-- **UI IPC**（`ipc_ui`）：
-  - 位址 `/run/riserbot/ui.sock`（`SOCK_STREAM`），目錄由 systemd `RuntimeDirectory=riserbot` 建立，socket 權限 0660，群組 `riserbot`，`riserbot-ui` 的使用者加入該群組；同一時間只接受一個 UI 連線，新連線取代舊連線
+- **UI IPC**（`ipc_frontend`）：
+  - 位址 `/run/riserbot/frontend.sock`（`SOCK_STREAM`），目錄由 systemd `RuntimeDirectory=riserbot` 建立，socket 權限 0660，群組 `riserbot`，`riserbot-frontend` 的使用者加入該群組；同一時間只接受一個 UI 連線，新連線取代舊連線
   - 框架：UTF-8、每行一個 JSON 物件（NDJSON，以 `
 ` 結尾）；單行上限 64 KiB，超過就關閉連線；訊息一律有 `type`，其餘欄位依各 schema（沒有通用的請求 id，結果以狀態訊息回推）
   - 連線流程：UI 送 `hello`（帶 `proto` 版本）→ riserbotd 回 `hello.ack`，接著**依固定順序推送一次完整狀態快照**（`config.snapshot`、`network.status`、`pc.*`、`pomodoro.state`、`weather.*`、`calendar.events`、`launcher.catalog`、`module.*`）→ `sync.done`；之後只推變化。UI 重連時流程相同，所以後端重啟不會讓 UI 停在舊資料
@@ -79,7 +79,7 @@ flowchart LR
 - JSON：先用 Mongoose 內建的 `mg_json_*`
 - Mongoose 是 GPLv2 / 商用雙授權，對外散布時要注意
 
-### 3.3 riserbot-ui（MVVM）
+### 3.3 riserbot-frontend（MVVM）
 | 層 | 內容 |
 |---|---|
 | View | `HomePage`（時間、天氣、下一個行程、番茄鐘）、`PcPage`、`CalendarPage`、`ModulesPage`、`SettingsPage`；左側導覽列 + 上下滑動循環換頁（`LoopPages`） |
@@ -220,7 +220,7 @@ stateDiagram-v2
 sequenceDiagram
     participant M as STM32 模組
     participant MM as module_mgr
-    participant UI as riserbot-ui
+    participant UI as riserbot-frontend
     M->>MM: 插入（udev add）
     MM->>M: HELLO request
     M-->>MM: HELLO{type, fw_ver, caps}
@@ -239,7 +239,7 @@ sequenceDiagram
 - 後端不產生顯示文字：只送狀態碼與數值，翻譯一律在 UI 端做；唯一例外是 OpenWeather 的天氣描述，呼叫時帶 `lang=zh_tw` 或 `lang=en`，切換後立即重新抓取
 - 日曆事件標題照原文顯示，不翻譯
 
-**riserbot-ui（Qt）**
+**riserbot-frontend（Qt）**
 - 字串一律用 `qsTr()`；翻譯檔 `i18n/riserbot_zh_TW.ts`、`riserbot_en.ts`，用 `lupdate` / `lrelease` 產生 `.qm`
 - `LocaleManager`（C++ singleton）載入對應 `QTranslator` 後呼叫 `QQmlEngine::retranslate()`，畫面即時更新
 - 日期、時間、數字用 `QLocale` 格式化（例如 `11月22日 週日` / `Sun, Nov 22`）
@@ -253,7 +253,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant U as 使用者
-    participant UI as riserbot-ui
+    participant UI as riserbot-frontend
     participant P as riserbotd
     participant D as 桌面端
     U->>UI: 設定頁選 English
@@ -282,7 +282,7 @@ sequenceDiagram
 sequenceDiagram
     participant D as 桌面端
     participant P as riserbotd
-    participant UI as riserbot-ui
+    participant UI as riserbot-frontend
     D->>P: launcher.catalog {apps:[{id,name,icon}]}
     P->>UI: launcher.catalog
     UI->>P: app.launch {id: "steam"}

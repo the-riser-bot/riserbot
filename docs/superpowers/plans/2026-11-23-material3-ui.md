@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** riserbot-ui 全部頁面與彈窗改成 Android Material 3 外觀（深 / 淺色、9 色 accent），不加第三方 UI 套件。
+**Goal:** riserbot-frontend 全部頁面與彈窗改成 Android Material 3 外觀（深 / 淺色、9 色 accent），不加第三方 UI 套件。
 
 **Architecture:** `QQuickStyle` 改 `Material`；`Theme.qml` 變成 M3 色彩 / 形狀 / 字級的唯一來源（舊 token 名稱保留為別名，頁面不必同時改）；`Rb*` 元件對外 API 不變，內部包 Qt Material 控制項；Qt 沒有的（NavigationRail、Card、Dialog 表面）自製。彈窗維持「stage 內覆蓋 Item」，不用 `Popup`。
 
@@ -22,7 +22,7 @@
 - 一項完成一個 commit；commit 訊息結尾加上執行環境提供的 attribution 行。
 - 不 commit `build/` 內容與 `*.log` / `*.err`。
 
-路徑縮寫：`UI` = `02_Software_Riserbot/device/ui`。指令預設在 `UI` 目錄、PowerShell 執行。
+路徑縮寫：`UI` = `02_Software_Riserbot/device/frontend`。指令預設在 `UI` 目錄、PowerShell 執行。
 
 ## Review Focus
 
@@ -255,13 +255,13 @@
 ### Task 11: 文件、授權與最終驗證
 
 **Files:**
-- Modify: `docs/ui-plan.md`、`docs/history.md`、`docs/plan.md`
+- Modify: `docs/frontend-plan.md`、`docs/history.md`、`docs/plan.md`
 - Modify: `UI/i18n/riserbot_zh_TW.ts`（以及英文 ts，若專案有）
 - Modify: `UI/CMakeLists.txt`（確認沒有殘留已刪檔案）
 
 **Interfaces:** 無。
 
-- [ ] **Step 1:** `docs/ui-plan.md`：新增「設計系統（M3）」章節（色彩角色與 accent 色表產生方式、形狀 / 字級 / 動畫 token、元件對照、彈窗為何不用 `Popup`、圖示來源與重新產生步驟、`check.ps1` 用法）；移除第 64 行附近的「背景拼貼」說明；`Card` 的 `tagColor` 說明改 `titleColor`。
+- [ ] **Step 1:** `docs/frontend-plan.md`：新增「設計系統（M3）」章節（色彩角色與 accent 色表產生方式、形狀 / 字級 / 動畫 token、元件對照、彈窗為何不用 `Popup`、圖示來源與重新產生步驟、`check.ps1` 用法）；移除第 64 行附近的「背景拼貼」說明；`Card` 的 `tagColor` 說明改 `titleColor`。
 - [ ] **Step 2:** `docs/plan.md`：`grep` 與 UI 外觀、圖示（Font Awesome）、背景相關的描述並更新；沒有就不改。
 - [ ] **Step 3:** `.ts`：執行 CMake 的 `update_translations` target（或 `lupdate`），確認新 / 移除的 `qsTr` 字串正確，沒有殘留 `unfinished` 的新項目（中英都補）；`QuickMenu` 標題字串若已移除，確認 `.ts` 已清掉。
 - [ ] **Step 4:** 最終驗證：`.\scripts\dev.ps1 -Clean -NoRun`（乾淨重建），`.\scripts\check.ps1 -Lint`，預期兩者結束碼皆 0；全矩陣截圖再看一遍首頁與設定頁兩種模式。

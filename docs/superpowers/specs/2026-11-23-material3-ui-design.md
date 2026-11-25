@@ -1,10 +1,10 @@
 # Pi UI 改用 Material 3 — 設計文件
 
-狀態：待確認（2026-11-23）｜範圍：`02_Software_Riserbot/device/ui`（Qt 6 QML）
+狀態：待確認（2026-11-23）｜範圍：`02_Software_Riserbot/device/frontend`（Qt 6 QML）
 
 ## 目的
 
-把 riserbot-ui 整個改成 Android Material 3 的外觀與互動，讓它看起來像 Android 平板的系統介面。
+把 riserbot-frontend 整個改成 Android Material 3 的外觀與互動，讓它看起來像 Android 平板的系統介面。
 不引入第三方 UI 套件，使用 Qt 內建的 Material 樣式，不足的部分用自製元件補上。
 
 ## 為什麼不用第三方套件
@@ -79,7 +79,7 @@ Pi 的 Qt 版本尚未在實機確認（Debian Bookworm 是 6.4.2，Trixie 是 6
 
 ### 4. 文件與授權
 
-- `docs/ui-plan.md`：新增「設計系統（M3）」章節，移除背景拼貼的描述。
+- `docs/frontend-plan.md`：新增「設計系統（M3）」章節，移除背景拼貼的描述。
 - `docs/history.md`：記錄決策與驗證結果，標明環境「PC mock」，Pi 實機未驗證。
 - `fonts/licenses/`：加入 Material Symbols 的 Apache 2.0 授權檔；移除 Font Awesome 後刪除其檔案與授權。
 - 新增字串一律 `qsTr()`，並更新 `riserbot_zh_TW.ts`（預期幾乎沒有新字串）。

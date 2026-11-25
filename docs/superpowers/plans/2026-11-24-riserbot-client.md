@@ -77,7 +77,7 @@
 指令序列化：`config.set` 與 `config.reset` 外，`commandRequested(type, args)` 直接送 `{type, ...args}`；`config.set` 的 `args` 包成 `{"type":"config.set","values":args}`；`pc.volume`／`pc.brightness` 的值欄位依 `pc.schema.json`（`value`）；`app.launch` 帶 `id`。
 
 - [x] **Step 1: 寫失敗的測試**（`tst_riserbotclient.cpp`，對端為測試內的 `QLocalServer`）
-  - `sendsHelloOnConnect`：連上後第一行等於 `{"type":"hello","proto":1,"client":"riserbot-ui"}`（欄位 `version` 可有）。
+  - `sendsHelloOnConnect`：連上後第一行等於 `{"type":"hello","proto":1,"client":"riserbot-frontend"}`（欄位 `version` 可有）。
   - `splitsLinesAcrossReads`：把 `pomodoro.state` 一行拆成兩次 `write`，`PomodoroViewModel::instance()->state()` 在第二段後才變。
   - `ignoresBadJsonAndUnknownType`：送 `not json\n{"type":"nope"}\n` 後再送有效 `network.status`，連線仍在且 `NetworkViewModel::connected()` 更新。
   - `dropsOversizedLineAndReconnects`：送 70000 位元組一行，client 關閉連線並重連（單執行緒測試要用 `QTRY_*` 輪詢，不能用 `waitForNewConnection`，否則 client 的計時器不會跑）。
@@ -96,9 +96,9 @@
 
 **Interfaces:**
 - Consumes: Task 1 的 `RiserbotClient(const QString &serverName, QObject*)`、`start()`。
-- Produces: 命令列 `--backend mock|socket[=名稱]`。預設 `mock`；`socket` 無名稱時用 `/run/riserbot/ui.sock`。socket 模式不呼叫 `applyMock`（`--lan`、`--offline`、`--focus` 僅限 mock）。
+- Produces: 命令列 `--backend mock|socket[=名稱]`。預設 `mock`；`socket` 無名稱時用 `/run/riserbot/frontend.sock`。socket 模式不呼叫 `applyMock`（`--lan`、`--offline`、`--focus` 僅限 mock）。
 
-- [x] **Step 1:** 驗證：`riserbot-ui --backend bogus` 結束碼為 2 並印說明（在 `main.cpp` 驗證值；以手動指令驗證，沒有自動化測試）。
+- [x] **Step 1:** 驗證：`riserbot-frontend --backend bogus` 結束碼為 2 並印說明（在 `main.cpp` 驗證值；以手動指令驗證，沒有自動化測試）。
 - [x] **Step 2:** 實作選項解析。`Main.qml` 新增 `mockBackend` 屬性（由 `main.cpp` 設定），socket 模式下五個 `Dev.*` 快速鍵 `enabled: false`，避免 QML 建立 `MockBackend` 單例蓋掉後端資料。
 - [x] **Step 3:** 兩種模式各跑一次 `--screenshot`，mock 與既有截圖一致；socket 模式無對端時不崩潰、畫面為預設空狀態。
 - [x] **Step 4:** `git commit -m "ui: --backend mock|socket selects the backend"`
@@ -117,7 +117,7 @@
 
 - [x] **Step 1:** 測試 `tests/tst_fakeserver.cpp`（對裸 `QLocalSocket`）：`handshakeOrder`（`hello.ack` → `fakeSnapshotLines()` 每行 → `sync.done`，不依賴快照內容）、`rejectsWrongProto`、`pomodoroStartAnswersWithState`、`configSetIsEchoedAsChanged`、`pcShutdownAndWake`、`badJsonGetsBadJsonError`、`commandBeforeHelloIsNotReady`。
 - [x] **Step 2:** 建置確認失敗，然後實作。
-- [x] **Step 3:** 手動煙霧測試：終端 A `fake-riserbotd --name <名稱>`，終端 B `riserbot-ui --backend socket=<名稱> --screenshot x.png`，無警告、正常結束（當時快照為空）。**未做**：點擊番茄鐘看計時（offscreen 無法操作），留給 Task 7。
+- [x] **Step 3:** 手動煙霧測試：終端 A `fake-riserbotd --name <名稱>`，終端 B `riserbot-frontend --backend socket=<名稱> --screenshot x.png`，無警告、正常結束（當時快照為空）。**未做**：點擊番茄鐘看計時（offscreen 無法操作），留給 Task 7。
 - [x] **Step 4:** `git commit -m "tools: fake-riserbotd for testing RiserbotClient on a PC"`
 
 ---
@@ -276,7 +276,7 @@ SettingItem {
 
 **步驟 5：驗證（Linux）**
 
-先照 Task 7 步驟 1–2 取得 `scripts/dev.sh` 與 fake 的路徑；還沒做 Task 7 的話，用 `cmake -S . -B build/linux -G Ninja -DRISERBOT_BUILD_FAKE=ON && cmake --build build/linux` 也行。以下在 `device/ui/` 執行。
+先照 Task 7 步驟 1–2 取得 `scripts/dev.sh` 與 fake 的路徑；還沒做 Task 7 的話，用 `cmake -S . -B build/linux -G Ninja -DRISERBOT_BUILD_FAKE=ON && cmake --build build/linux` 也行。以下在 `device/frontend/` 執行。
 
 1. mock 模式看「Mock」：`scripts/dev.sh -- --lang en --screen settings --section 0`，`--section` 逐一試 0–6 找到系統頁（`--help` 看說明）。「後端」那一列應顯示「Mock」。
 2. 連線／離線／重連：終端 A `fake-riserbotd --name /tmp/riserbot-test.sock --drop-after 10`；終端 B `scripts/dev.sh -- --backend socket=/tmp/riserbot-test.sock --screen settings --section <系統頁>`。先「Connected」，約 10 秒後「Offline」，約 0.5 秒後又「Connected」。
@@ -284,7 +284,7 @@ SettingItem {
 
    ```bash
    for l in zh_TW en; do
-     QT_QPA_PLATFORM=offscreen build/linux/riserbot-ui --lang $l --screen settings --section <系統頁> \
+     QT_QPA_PLATFORM=offscreen build/linux/riserbot-frontend --lang $l --screen settings --section <系統頁> \
         --screenshot /tmp/sys_$l.png
    done
    ```
@@ -293,7 +293,7 @@ SettingItem {
 4. 沒反應時的檢查順序：QML 裡臨時 `console.log(Settings.backendState)`。有變化 → 翻譯或版面問題；沒變化 → 步驟 2 的接線（`RiserbotClient::connectionChanged` 有沒有發出，看 `RiserbotClient.cpp`）。
 5. 翻譯有沒有生效：`--lang zh_TW` 仍顯示英文 → `.ts` 的 `source` 與 QML 字串不一致（大小寫、空格），也要重新建置讓 `.qm` 更新。
 
-**文件：** `docs/ui-plan.md` 設定「系統」頁那一行補一句「後端列顯示 Mock／已連線／離線」。
+**文件：** `docs/frontend-plan.md` 設定「系統」頁那一行補一句「後端列顯示 Mock／已連線／離線」。
 **Commit：** `ui: show backend connection state in Settings > System`
 
 ---
@@ -309,7 +309,7 @@ SettingItem {
 | `docs/plan.md` | 第 86 行（Model 那列） | 保留原描述，句尾加「（M1 已實作；PC 以 fake-riserbotd 驗證，Pi 實機未驗證）」 |
 | `docs/plan.md` | 第 212 行 | Task 8 一併處理：刪掉「UI 目前的 `module.update` 還送 `row`，實作 `RiserbotClient` 時改為 `slot`」 |
 | `docs/plan.md` | 第 328 行 | Task 8 一併處理：刪掉「`system.backend` 目前存的是 `ws://…`，實作 `RiserbotClient` 時要改…」 |
-| `docs/ui-plan.md` | 第 42 行、第 105 行（M1 表格） | `RiserbotClient` 標為「已實作（PC）」 |
+| `docs/frontend-plan.md` | 第 42 行、第 105 行（M1 表格） | `RiserbotClient` 標為「已實作（PC）」 |
 | `docs/history.md` | 表格最後一列之後新增一列 | 見下 |
 
 **history.md 新增一列的內容**（表格格式：日期 | 決策 | 驗證）：
@@ -332,14 +332,14 @@ SettingItem {
 **先知道的三件事：**
 
 1. 預設 cmake 不會編 fake 與測試，要開 `RISERBOT_BUILD_FAKE`、`RISERBOT_BUILD_TESTS`。
-2. Linux 上 `QLocalSocket`／`QLocalServer` 是 Unix domain socket，名稱用**絕對路徑**最不會搞混，例如 `/tmp/riserbot-test.sock`（不要用 `/run/riserbot/ui.sock`，那要 root，也會跟真的 riserbotd 撞）。fake 異常結束後若留下舊檔導致 listen 失敗，`rm /tmp/riserbot-test.sock` 再啟動。
+2. Linux 上 `QLocalSocket`／`QLocalServer` 是 Unix domain socket，名稱用**絕對路徑**最不會搞混，例如 `/tmp/riserbot-test.sock`（不要用 `/run/riserbot/frontend.sock`，那要 root，也會跟真的 riserbotd 撞）。fake 異常結束後若留下舊檔導致 listen 失敗，`rm /tmp/riserbot-test.sock` 再啟動。
 3. 你在 WSL2：有 `WAYLAND_DISPLAY`，可以直接開視窗互動。若視窗開不起來，加 `QT_QPA_PLATFORM=xcb`；只截圖不互動則用 `QT_QPA_PLATFORM=offscreen`。
 
 **步驟 1：新增 `scripts/dev.sh`**（新檔案，存完 `chmod +x scripts/dev.sh`）
 
 ```bash
 #!/usr/bin/env bash
-# Build and run riserbot-ui on Linux (Qt 6 + CMake + Ninja).
+# Build and run riserbot-frontend on Linux (Qt 6 + CMake + Ninja).
 # Usage: scripts/dev.sh [-n|--no-run] [-c|--clean] [-- app args, e.g. --lang en --page 1]
 # Socket backend: run  build/linux/<path>/fake-riserbotd --name /tmp/riserbot-test.sock  in another
 # terminal, then  scripts/dev.sh -- --backend socket=/tmp/riserbot-test.sock
@@ -359,7 +359,7 @@ done
 cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
       -DRISERBOT_BUILD_FAKE=ON -DRISERBOT_BUILD_TESTS=ON
 cmake --build "$build"
-if (( run )); then exec "$build/riserbot-ui" "$@"; fi
+if (( run )); then exec "$build/riserbot-frontend" "$@"; fi
 ```
 
 PowerShell 版的 `--` 傳遞問題在這裡不存在：`case` 明確吃掉 `--`，其餘參數原樣給 app。
@@ -367,13 +367,13 @@ PowerShell 版的 `--` 傳遞問題在這裡不存在：`case` 明確吃掉 `--`
 **步驟 2：建置並找出 fake 的路徑**
 
 ```bash
-cd 02_Software_Riserbot/device/ui
+cd 02_Software_Riserbot/device/frontend
 scripts/dev.sh --no-run
-find build/linux -name fake-riserbotd -type f -o -name riserbot-ui -type f
+find build/linux -name fake-riserbotd -type f -o -name riserbot-frontend -type f
 ctest --test-dir build/linux --output-on-failure      # 預期全過
 ```
 
-若 `riserbot-ui` 不在 `build/linux/` 直下，把 `dev.sh` 最後一行改成找到的路徑，並把檔頭註解裡的 `<path>` 換成實際路徑。
+若 `riserbot-frontend` 不在 `build/linux/` 直下，把 `dev.sh` 最後一行改成找到的路徑，並把檔頭註解裡的 `<path>` 換成實際路徑。
 
 **步驟 3：確認參數有傳進去**
 
@@ -431,8 +431,8 @@ scripts/dev.sh -- --backend socket=/tmp/riserbot-test.sock
 
 | 檔案與行 | before | after |
 |---|---|---|
-| `src/SettingsViewModel.cpp:57` | `{"system.backend", "ws://localhost:8000/ws/ui"}` | `{"system.backend", "/run/riserbot/ui.sock"}` |
-| `docs/plan.md:328` | 提到 `system.backend` 目前存 `ws://…` 的那句 | 刪掉，或改成「`system.backend` 預設 `/run/riserbot/ui.sock`；PC 的 mock 不使用」 |
+| `src/SettingsViewModel.cpp:57` | `{"system.backend", "ws://localhost:8000/ws/ui"}` | `{"system.backend", "/run/riserbot/frontend.sock"}` |
+| `docs/plan.md:328` | 提到 `system.backend` 目前存 `ws://…` 的那句 | 刪掉，或改成「`system.backend` 預設 `/run/riserbot/frontend.sock`；PC 的 mock 不使用」 |
 
 這個值是唯讀顯示（`resetDefaults()` 會跳過它，見 `SettingsViewModel.cpp:96`），不影響連線；實際連線的 socket 名稱由 `--backend` 決定。
 
@@ -440,7 +440,7 @@ scripts/dev.sh -- --backend socket=/tmp/riserbot-test.sock
 
 1. mock 模式：`Ctrl+M` 插入左模組，開模組對話框按「更新」，進度條會跑到 100% 並更新韌體版本。
 2. 再做一次 `Ctrl+Shift+M`（右模組）：按**右邊**的更新，只有右邊動，左邊不動。這是抓「只改一半」的測試。
-3. 設定系統頁後端列的小字變成 `/run/riserbot/ui.sock`（要 Task 5 完成才看得到；沒做就跳過）。
+3. 設定系統頁後端列的小字變成 `/run/riserbot/frontend.sock`（要 Task 5 完成才看得到；沒做就跳過）。
 4. socket 模式用 fake：按更新，fake 會回 `error{bad_type}`（fake 還沒實作 `module.update`，預期行為，不是你改壞了）；終端機應看到 UI 送出的訊息含 `slot`。
 
 **文件：** 上表的 plan.md 兩行；history.md 不用另開一列，併入 Task 6 那列的決策欄寫「`module.update` 改用 `slot`」。
