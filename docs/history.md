@@ -49,6 +49,8 @@
 | 2026-11-26 | 今日摘要（AI 實作）：doc文件加入coding style指引 (參考 `https://github.com/SLMT/google-cpp-style-guide-zh-tw` 並簡單化)，並將後端的程式碼做一遍註解的補全與流程圖 | 後續要新增功能，或者要維護功能上都更好理解程式碼在幹嘛 |
 | 2026-11-26 | Pi UI 加入部署／除錯腳本 `device/frontend/scripts/setup-pi.sh`（ssh 安裝編譯器與 Qt dev 套件、檢查 video/render/input 群組）與 `deploy.sh [--no-build] [--run \| --debug] [-- app args]`（rsync 原始碼 → **在 Pi 上建置**（選方案 B，非交叉編譯）→ eglfs 執行或 gdbserver，除錯時把帶符號執行檔取回 `build/pi/`）；開發映像 layer 同步加入 Qt dev 套件與編譯工具，與 setup-pi.sh 的清單保持一致 | 僅 `bash -n` 語法檢查。**未驗證**：實際在 Pi 上建置（套件名稱在 trixie 是否齊全、CM4 首次編譯時間）、eglfs 啟動與觸控、gdbserver 與 VS Code 連線、`launch.json.example` 尚缺 `Pi: riserbot-frontend` 設定（交由貢獻者新增）、映像重建後 Pi 磁碟空間是否足夠 |
 | 2026-11-26 | `device/ui` 改名 `device/frontend`：CMake 專案與執行檔 `riserbot-ui` → `riserbot-frontend`、`ui.sock` → `frontend.sock`、hello 的 `client` 值 → `riserbot-frontend`（`ipc.schema.json`、後端、前端與測試同步）、後端 `ipc_ui.{c,h}` → `ipc_frontend.{c,h}`、`docs/ui-plan.md` → `frontend-plan.md`；腳本、映像 layer、README、plan、AGENTS.md（順手把過時的 `dev.ps1`/`shot.ps1` 改為 `.sh`）一併更新；歷史紀錄與 `docs/superpowers/` 內的舊路徑也已改成新名稱（內文當時叫 `riserbot-ui`／`ui.sock`）。**這是協定的相容性中斷**：舊版前端連不上新版 riserbotd | PC（WSL）：後端 `cmake` 重建通過、`tests/test_ipc.py` 輸出 `ipc ok`、`bash -n` 腳本通過。**未驗證**：前端（此環境無 Qt，沒重建也沒跑 `check.sh` 與單元測試）、Pi 實機；`setApplicationName` 改名使 PC 上舊的 QSettings 設定不會被沿用；Pi 上已部署的舊目錄 `~/riserbot-ui` 需手動刪除 |
+| 2026-11-26 | 設定頁新增「授權」分類（第 7 項）：GPL 系列軟體（Mongoose GPL-2.0、Qt 與 Qt Quick Controls Material 樣式 LGPL-3.0＋GPL-3.0 全文）、6 套字型（OFL 5 套含系統套件 Noto Sans CJK TC、TRS Million CC0）、Material Symbols（Apache-2.0），點開顯示全文；資料在 `LicenseData.js`，全文打包進 qrc | PC mock（Linux）：清單與全文頁（Qt、Material Symbols）截圖確認。**未驗證**：Pi 實機；zh_TW 翻譯尚未填（`Licences`、`Software (GPL)`、`Fonts`、`Icons`、`Open-source software, fonts and icons`、`Licence text not found: %1`）；mbedTLS 尚未連結進程式，未列入 |
+| 2026-11-26 | 首頁左上改為時間＋日期＋天氣合併卡（`ClockWeatherCard`）；時鐘 5 種字體（Google Sans Flex、TRS Million、Press Start 2P、Aldrich、Bungee）× 3 種排版（橫排、直排、類比），設定 > 外觀新增 `appearance.clockFont`／`appearance.clockLayout`；狀態列時鐘在首頁隱藏；`WeatherCard` 只留天氣畫面用的版本。僅 PC mock 截圖驗證（`scripts/check.sh` 125+ 張、`tst_clockmath` 5 項通過），Pi 實機字體渲染與 CM4 效能未驗證 | 原本想用 Petitinho，授權不明改用 Bungee（OFL）；LCD 點矩陣欄位先後試過 Doto、Pixelify Sans，最後用 TRS Million；Bentham 因舊式數字不好讀，改用 Aldrich（V1 的字體檔內嵌非商業授權，改用附完整 OFL 的 V2）；類比表盤不使用字體設定 |
 
 ## 下一步
 
@@ -57,5 +59,3 @@ M0 Pi 實機（螢幕、觸控、eglfs）→ M1 剩餘：UI 端 `RiserbotClient`
 riserbotd 目前「只存值、尚無效果」或未驗證：`system.brightness`／`nightDim`（背光尚未寫入）、`weather.*`、`calendar.*`、`pc.*`、`locale`（只存與廣播 `config.changed`，不重抓天氣）；番茄鐘「今日完成數」只在記憶體，重啟歸零（SQLite 統計未做）；番茄鐘提示音由 UI 負責；`config.json` 的 `weather.apiKey` 以明文存於權限 600 的檔案。
 
 版面重整（待設計文件確認）：主畫面（預設）／電腦狀態／應用程式／擴充模組／其他功能（天氣、日曆、設定、番茄鐘設定），點入為類 Android App 畫面（左上返回或左滑退出），左側導覽列改為點擊顯示。
-
-
