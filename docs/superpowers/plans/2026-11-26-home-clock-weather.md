@@ -14,11 +14,11 @@
 
 ## Global Constraints
 
-- 字體 key：`system | lcd | pixel | vt323 | bungee`；排版 key：`horizontal | vertical | analog`；預設 `system`、`horizontal`。
+- 字體 key：`system | lcd | pixel | bentham | bungee`；排版 key：`horizontal | vertical | analog`；預設 `system`、`horizontal`。
 - 時間格式維持 `HH:mm`（`LocaleManager.timeText`）；日期用 `LocaleManager.dateText`；無秒針、無秒數、無 12/24 小時切換。
 - 不用 `Canvas`、`MultiEffect`、即時陰影；顏色只用 Theme 角色（`check.sh -l` 抓寫死色碼）；不使用 `Font.Medium` 等非標準字重。
 - 狀態列時鐘（`Main.qml`）樣式不動，只在「首頁且沒有開啟 App 畫面」時隱藏（時間與日期一起）；天氣頁與天氣資料流程不動；不改 IPC schema。
-- 字體必須是 OFL 並附授權檔於 `FE/fonts/licenses/`：Doto、Press Start 2P、VT323、Bungee。
+- 字體必須是 OFL 並附授權檔於 `FE/fonts/licenses/`：Doto、Press Start 2P、Bentham、Bungee。
 - 中文註解、識別字用英文；新 QML 檔開頭一段說明用途；改到 `main.cpp` 時一併更新其檔頭說明。
 - 新字串用英文 `qsTr()`；zh_TW 在 Task 7 補。
 - 驗證環境只有 PC mock；Pi 實機未驗證，history.md 如實註明。
@@ -72,7 +72,7 @@ Expected: 失敗，輸出 `Unknown option 'clock-layout'`。
 
 - [ ] **Step 3: 加入 `check.sh` 矩陣**
 
-非 `-q` 模式新增迴圈：`for layout in horizontal vertical analog; for font in system lcd pixel vt323 bungee; for lang in zh_TW en`，截圖名 `clock-$layout-$font-$lang`，參數 `--page 0 --clock-layout $layout --clock-font $font --lang $lang --time 12:34`；另加邊界 `--time 00:05`、`--time 23:59` 各一張（`horizontal/vertical/analog` × `system`）與 `--size 1280x720` 一張。`-q` 模式只加 `--clock-layout vertical` 與 `analog` 兩張。
+非 `-q` 模式新增迴圈：`for layout in horizontal vertical analog; for font in system lcd pixel bentham bungee; for lang in zh_TW en`，截圖名 `clock-$layout-$font-$lang`，參數 `--page 0 --clock-layout $layout --clock-font $font --lang $lang --time 12:34`；另加邊界 `--time 00:05`、`--time 23:59` 各一張（`horizontal/vertical/analog` × `system`）與 `--size 1280x720` 一張。`-q` 模式只加 `--clock-layout vertical` 與 `analog` 兩張。
 
 - [ ] **Step 4: 驗證**
 
@@ -86,15 +86,15 @@ Expected: exit 0，`build/shots/t1.png` 產生（此時畫面還沒有時鐘卡�
 ### Task 2: 四個字體與 `Theme.clockFonts`
 
 **Files:**
-- Create: `FE/fonts/` 內 Doto、Press Start 2P、VT323、Bungee 的 `.ttf`；`FE/fonts/licenses/` 內各自 OFL 全文
+- Create: `FE/fonts/` 內 Doto、Press Start 2P、Bentham、Bungee 的 `.ttf`；`FE/fonts/licenses/` 內各自 OFL 全文
 - Modify: `FE/qml/theme/Theme.qml`
 
 **Interfaces:**
-- Produces: `Theme.clockFonts: var`，陣列元素 `{ key: string, family: string, scale: real, label: string }`，順序 `system, lcd, pixel, vt323, bungee`，`scale` 暫定 `1.0`；`Theme.clockFont(key: string) -> var`（找不到 key 時回傳 `system` 那筆）。`label` 用 `qsTr`：`System font`、`LCD dot matrix`、`Retro console`、`VT323`、`Bungee`。
+- Produces: `Theme.clockFonts: var`，陣列元素 `{ key: string, family: string, scale: real, label: string }`，順序 `system, lcd, pixel, bentham, bungee`，`scale` 暫定 `1.0`；`Theme.clockFont(key: string) -> var`（找不到 key 時回傳 `system` 那筆）。`label` 用 `qsTr`：`System font`、`LCD dot matrix`、`Retro console`、`Bentham`、`Bungee`。
 
 - [ ] **Step 1: 下載字體與授權**
 
-來源為 github.com/google/fonts 的 `ofl/doto`、`ofl/pressstart2p`、`ofl/vt323`、`ofl/bungee`，放在 `build/_dl/`（不進版控）後只複製需要的 `.ttf` 與 `OFL.txt`（授權檔命名 `<Font>_OFL.txt`，與現有 `GoogleSansFlex_OFL.txt` 一致）。Doto 是可變字型：若以標準字重渲染時輪廓重疊（frontend-plan.md §3 對 Google Sans Flex 的警告），改用 fonttools `instancer` 固定出一個靜態實例。
+來源為 github.com/google/fonts 的 `ofl/doto`、`ofl/pressstart2p`、`ofl/bentham`、`ofl/bungee`，放在 `build/_dl/`（不進版控）後只複製需要的 `.ttf` 與 `OFL.txt`（授權檔命名 `<Font>_OFL.txt`，與現有 `GoogleSansFlex_OFL.txt` 一致）。Doto 是可變字型：若以標準字重渲染時輪廓重疊（frontend-plan.md §3 對 Google Sans Flex 的警告），改用 fonttools `instancer` 固定出一個靜態實例。
 
 - [ ] **Step 2: 查家族名**
 
@@ -108,7 +108,7 @@ Expected: 列出四個家族名，填入 `Theme.clockFonts` 的 `family`；`syst
 Run: `FE/build/.../riserbot-frontend --screenshot build/shots/t2.png 2>&1 | grep -E '^fonts:|font failed'`
 Expected: `fonts:` 列出四個新家族名，無 `font failed`。
 
-- [ ] **Step 5: Commit** — `git commit -m "frontend: add clock fonts (Doto, Press Start 2P, VT323, Bungee) and Theme.clockFonts"`
+- [ ] **Step 5: Commit** — `git commit -m "frontend: add clock fonts (Doto, Press Start 2P, Bentham, Bungee) and Theme.clockFonts"`
 
 ---
 
@@ -276,7 +276,7 @@ Expected: 新字串出現且標為 unfinished。
 
 - [ ] **Step 2: 補翻譯**
 
-`Clock` → 時鐘、`Clock layout` → 時鐘排版、`Clock font` → 時鐘字體、`Horizontal` → 橫排、`Vertical` → 直排、`Analog` → 時鐘樣式、`System font` → 系統字體、`LCD dot matrix` → LCD 點矩陣、`Retro console` → 懷舊遊戲機、`VT323`、`Bungee` 保持原名、`Now` → 現在，其餘依實際出現的字串。清除全部 `type="unfinished"`。
+`Clock` → 時鐘、`Clock layout` → 時鐘排版、`Clock font` → 時鐘字體、`Horizontal` → 橫排、`Vertical` → 直排、`Analog` → 時鐘樣式、`System font` → 系統字體、`LCD dot matrix` → LCD 點矩陣、`Retro console` → 懷舊遊戲機、`Bentham`、`Bungee` 保持原名、`Now` → 現在，其餘依實際出現的字串。清除全部 `type="unfinished"`。
 
 - [ ] **Step 3: 檢查無殘留英文**
 

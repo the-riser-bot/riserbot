@@ -26,7 +26,7 @@ After：
 ```cpp
         {"appearance.mode", "light"},         // dark | light | auto (auto follows the night hours)
         {"appearance.accent", "blue"},        // red orange yellow green blue indigo violet white black
-        {"appearance.clockFont", "system"},   // system | lcd | pixel | vt323 | bungee (Theme.clockFonts)
+        {"appearance.clockFont", "system"},   // system | lcd | pixel | bentham | bungee (Theme.clockFonts)
         {"appearance.clockLayout", "horizontal"},   // horizontal | vertical | analog
 ```
 
@@ -87,17 +87,18 @@ scripts/dev.sh -- --screen settings --section 3 --lang en
 Before（節錄）：
 ```qml
         { key: "lcd",    family: "Doto",   scale: 1.0, weight: Font.Bold,   label: qsTr("LCD dot matrix") },
-        { key: "vt323",  family: "VT323",  scale: 1.0, weight: Font.Normal, label: qsTr("VT323") },
+        { key: "bentham", family: "Bentham", scale: 1.0, weight: Font.Normal, label: qsTr("Bentham") },
 ```
 我看截圖的初步觀察（請你用眼睛確認，不要照抄）：
-- `lcd` 與 `vt323` 的字形在字框裡偏小（直排尤其明顯），可以從 `1.3` 試起，往 `1.6` 加。
+- `lcd` 的字形在字框裡偏小（直排尤其明顯），可以從 `1.3` 試起，往 `1.6` 加。
+- `bentham` 是襯線字體，數字是舊式數字（`0` 像小寫 o、`4` 的下半部會往下掉），這是字體本身的設計；`1.0` 看起來大小合適，只需確認直排兩行不互相壓住。
 - `pixel`（Press Start 2P）每個字接近正方形，橫排剛好，直排兩行貼得很近，可試 `0.9`。
 - `system`、`bungee` 先維持 `1.0`。
 
 ### 驗證
 
 ```bash
-for f in system lcd pixel vt323 bungee; do for l in horizontal vertical; do
+for f in system lcd pixel bentham bungee; do for l in horizontal vertical; do
   build/linux/riserbot-frontend --page 0 --clock-layout $l --clock-font $f --time 12:34 --lang en \
      --screenshot build/shots/tune-$l-$f.png
 done; done
@@ -128,7 +129,7 @@ After：
 **第 79 行（字體）**，句尾「全部使用標準字重」之前加：
 
 ```
-首頁時鐘另有 5 種字體（`Theme.clockFonts`）：Google Sans Flex、Doto（LCD 點矩陣，可變字型已固定成 Bold 靜態檔 `Doto-Bold.ttf`）、Press Start 2P、VT323、Bungee，皆 OFL 1.1，授權檔在 `fonts/licenses/`。
+首頁時鐘另有 5 種字體（`Theme.clockFonts`）：Google Sans Flex、Doto（LCD 點矩陣，可變字型已固定成 Bold 靜態檔 `Doto-Bold.ttf`）、Press Start 2P、Bentham、Bungee，皆 OFL 1.1，授權檔在 `fonts/licenses/`。
 ```
 
 **第 80 行（狀態列）**，在「左 = 時鐘、日期」後面補：
@@ -150,7 +151,7 @@ After：
 在「決策」表（第 22 行後面，依日期新增在表尾）新增一列，欄位：日期｜決策｜理由／取代關係：
 
 ```
-| 2026-11-26 | 首頁左上改為時間＋日期＋天氣合併卡（`ClockWeatherCard`）；時鐘 5 種字體（Google Sans Flex、Doto、Press Start 2P、VT323、Bungee）× 3 種排版（橫排、直排、類比），設定 > 外觀新增 `appearance.clockFont`／`appearance.clockLayout`；狀態列時鐘在首頁隱藏；`WeatherCard` 只留天氣畫面用的版本。僅 PC mock 截圖驗證（`scripts/check.sh` 125+ 張、`tst_clockmath` 5 項通過），Pi 實機字體渲染與 CM4 效能未驗證 | 原本想用 Petitinho，授權不明改用 Bungee（OFL）；Doto 是可變字型，固定成 Bold 靜態檔避免輪廓重疊；類比表盤不使用字體設定 |
+| 2026-11-26 | 首頁左上改為時間＋日期＋天氣合併卡（`ClockWeatherCard`）；時鐘 5 種字體（Google Sans Flex、Doto、Press Start 2P、Bentham、Bungee）× 3 種排版（橫排、直排、類比），設定 > 外觀新增 `appearance.clockFont`／`appearance.clockLayout`；狀態列時鐘在首頁隱藏；`WeatherCard` 只留天氣畫面用的版本。僅 PC mock 截圖驗證（`scripts/check.sh` 125+ 張、`tst_clockmath` 5 項通過），Pi 實機字體渲染與 CM4 效能未驗證 | 原本想用 Petitinho，授權不明改用 Bungee（OFL）；Doto 是可變字型，固定成 Bold 靜態檔避免輪廓重疊；類比表盤不使用字體設定 |
 ```
 
 「目前成果」表（第 10 行）的 Pi UI 那列，備註欄後面補「；首頁時鐘卡與字體僅 PC 截圖驗證」。

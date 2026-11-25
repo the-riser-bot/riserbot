@@ -14,7 +14,7 @@
   - `system`：Google Sans Flex
   - `lcd`：LCD 點矩陣
   - `pixel`：Press Start 2P
-  - `vt323`：VT323
+  - `bentham`：Bentham
   - `bungee`：Bungee
 - 時鐘排版 3 種：`horizontal`（時：分）、`vertical`（時在上、分在下）、`analog`（類比時鐘）。
 - 「設定 > 外觀」新增「時鐘」區段，可選字體與排版，並有即時預覽。
@@ -65,19 +65,19 @@
   - `vertical`：`HH` 在上、`mm` 在下，兩行置中。
   - `analog`：載入 `ClockDial`。
   - 字級由卡片可用高度與字體的比例係數決定（每種字體各一個係數，放在 `Theme`），避免像素字型過寬。
-  - 數字寬度固定：先試 `font.features: { "tnum": 1 }`，不行就把每個數字放在固定寬度的格子內（VT323、Press Start 2P、Doto 本來就等寬；Bungee 與 Google Sans Flex 不等寬，必須用固定寬度格子）。
+  - 數字寬度固定：先試 `font.features: { "tnum": 1 }`，不行就把每個數字放在固定寬度的格子內（Press Start 2P、Doto 本來就等寬；Bentham、Bungee 與 Google Sans Flex 不等寬，必須用固定寬度格子）。
 - `ClockDial.qml`：圓形表盤。12 個刻度、時針與分針用 `Rectangle` 加 `Rotation`（以 `Clock.now` 計算角度），顏色用 Theme 角色（刻度 `outline`、時針 `inkSurface`、分針 `primary`）。
 
 ### 字體（`fonts/`）
 
-- 新增 Doto、Press Start 2P、VT323、Bungee 的 `.ttf` 與各自的 OFL 授權檔放進 `fonts/licenses/`。`main.cpp` 的 `loadFonts()` 已會載入整個 `fonts/` 資料夾，不必改。
+- 新增 Doto、Press Start 2P、Bentham、Bungee 的 `.ttf` 與各自的 OFL 授權檔放進 `fonts/licenses/`。`main.cpp` 的 `loadFonts()` 已會載入整個 `fonts/` 資料夾，不必改。
 - `Theme.qml` 新增 `clockFonts`（key → 家族名 ＋ 字級係數 ＋ 顯示名稱），由 `ClockView` 與設定頁共用。
 - 中文 fallback：時鐘只有數字，不受影響；日期維持內文字體（Google Sans Flex ＋ CJK）。
 
 ### 設定（`SettingsViewModel.cpp` 預設值）
 
 ```
-appearance.clockFont   = "system"      // system | lcd | pixel | vt323 | bungee
+appearance.clockFont   = "system"      // system | lcd | pixel | bentham | bungee
 appearance.clockLayout = "horizontal"  // horizontal | vertical | analog
 ```
 
@@ -90,7 +90,7 @@ appearance.clockLayout = "horizontal"  // horizontal | vertical | analog
 
 ### 字串（`i18n/riserbot_zh_TW.ts`）
 
-新增：Clock、Clock layout、Clock font、Horizontal、Vertical、Analog、System font（Google Sans Flex）、LCD dot matrix、Retro console、VT323、Bungee、Digital layouts only，以及卡片標題與預覽相關字串。
+新增：Clock、Clock layout、Clock font、Horizontal、Vertical、Analog、System font（Google Sans Flex）、LCD dot matrix、Retro console、Bentham、Bungee、Digital layouts only，以及卡片標題與預覽相關字串。
 
 ## 影響與風險
 
@@ -114,7 +114,7 @@ appearance.clockLayout = "horizontal"  // horizontal | vertical | analog
 ### 代理人完成
 
 - `ClockWeatherCard.qml`、`ClockView.qml`（橫排、直排、字體套用、字級與等寬處理）。
-- 四個 OFL 字體檔與授權檔（Doto、Press Start 2P、VT323、Bungee），含 `fonts/licenses/`。
+- 四個 OFL 字體檔與授權檔（Doto、Press Start 2P、Bentham、Bungee），含 `fonts/licenses/`。
 - `Theme.clockFonts` 表的骨架（key、家族名、顯示名稱；字級係數先填暫定值 1.0）。
 - `HomePage.qml` 換成新卡、`WeatherCard.qml` 刪 compact 分支並回歸天氣頁截圖。
 - `ClockDial.qml`（刻度、時針、分針）與 `ClockView` 對它的接線。
