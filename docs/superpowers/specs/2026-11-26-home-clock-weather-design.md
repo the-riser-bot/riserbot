@@ -39,7 +39,7 @@
 2. **日期**：沿用 `LocaleManager.dateText()`（中文 `11月26日 週四`，英文 `Thu, Nov 26`），三種排版都顯示。
 3. **類比時鐘不使用字體設定**：表盤只畫刻度與指針，數字不顯示。字體選項在類比排版時照樣可選，並顯示摘要「僅數位排版使用」。
 4. **Bungee 取代 Petitinho**：Petitinho 授權不明，改用 Google Fonts 的 Bungee（OFL，可隨專案散佈），由代理人下載並安裝，授權檔放 `fonts/licenses/`。
-5. **LCD 點矩陣字型用 NEI LED V2**（FontSpace，SIL OFL 1.1）。V1 的字體檔內嵌「FontStruct Non-Commercial License」與頁面的 OFL 矛盾，所以改用 V2：套件附有完整 OFL 授權文字，README 明確寫可商用與嵌入硬體；字體檔 metadata 只寫「FontStruct License」，已在 `fonts/licenses/NeiLedV2_OFL.txt` 備註。
+5. **LCD 點矩陣字型用 TRS Million**（dafont，Raymond Larabie／Typodermic，CC0 公有領域，附授權文字 `fonts/licenses/TRSMillion_CC0.txt`）。先前試過 NEI LED V1（字體檔內嵌非商業授權，與頁面的 OFL 矛盾）與 V2、Doto、Pixelify Sans，最後選 TRS Million，授權最乾淨。
 
 ## 其他判斷（代理人的選擇）
 
@@ -65,12 +65,12 @@
   - `vertical`：`HH` 在上、`mm` 在下，兩行置中。
   - `analog`：載入 `ClockDial`。
   - 字級由卡片可用高度與字體的比例係數決定（每種字體各一個係數，放在 `Theme`），避免像素字型過寬。
-  - 數字寬度固定：先試 `font.features: { "tnum": 1 }`，不行就把每個數字放在固定寬度的格子內（Press Start 2P、NEI LED V2 本來就等寬；Aldrich、Bungee 與 Google Sans Flex 不等寬，必須用固定寬度格子）。
+  - 數字寬度固定：先試 `font.features: { "tnum": 1 }`，不行就把每個數字放在固定寬度的格子內（Press Start 2P 本來就等寬；TRS Million、Aldrich、Bungee 與 Google Sans Flex 不等寬，必須用固定寬度格子）。
 - `ClockDial.qml`：圓形表盤。12 個刻度、時針與分針用 `Rectangle` 加 `Rotation`（以 `Clock.now` 計算角度），顏色用 Theme 角色（刻度 `outline`、時針 `inkSurface`、分針 `primary`）。
 
 ### 字體（`fonts/`）
 
-- 新增 NEI LED V2、Press Start 2P、Aldrich、Bungee 的 `.ttf` 與各自的 OFL 授權檔放進 `fonts/licenses/`。`main.cpp` 的 `loadFonts()` 已會載入整個 `fonts/` 資料夾，不必改。
+- 新增 TRS Million、Press Start 2P、Aldrich、Bungee 的 `.ttf` 與各自的 OFL 授權檔放進 `fonts/licenses/`。`main.cpp` 的 `loadFonts()` 已會載入整個 `fonts/` 資料夾，不必改。
 - `Theme.qml` 新增 `clockFonts`（key → 家族名 ＋ 字級係數 ＋ 顯示名稱），由 `ClockView` 與設定頁共用。
 - 中文 fallback：時鐘只有數字，不受影響；日期維持內文字體（Google Sans Flex ＋ CJK）。
 
@@ -114,7 +114,7 @@ appearance.clockLayout = "horizontal"  // horizontal | vertical | analog
 ### 代理人完成
 
 - `ClockWeatherCard.qml`、`ClockView.qml`（橫排、直排、字體套用、字級與等寬處理）。
-- 四個 OFL 字體檔與授權檔（NEI LED V2、Press Start 2P、Aldrich、Bungee），含 `fonts/licenses/`。
+- 四個 OFL 字體檔與授權檔（TRS Million、Press Start 2P、Aldrich、Bungee），含 `fonts/licenses/`。
 - `Theme.clockFonts` 表的骨架（key、家族名、顯示名稱；字級係數先填暫定值 1.0）。
 - `HomePage.qml` 換成新卡、`WeatherCard.qml` 刪 compact 分支並回歸天氣頁截圖。
 - `ClockDial.qml`（刻度、時針、分針）與 `ClockView` 對它的接線。

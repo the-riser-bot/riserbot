@@ -18,7 +18,7 @@
 - 時間格式維持 `HH:mm`（`LocaleManager.timeText`）；日期用 `LocaleManager.dateText`；無秒針、無秒數、無 12/24 小時切換。
 - 不用 `Canvas`、`MultiEffect`、即時陰影；顏色只用 Theme 角色（`check.sh -l` 抓寫死色碼）；不使用 `Font.Medium` 等非標準字重。
 - 狀態列時鐘（`Main.qml`）樣式不動，只在「首頁且沒有開啟 App 畫面」時隱藏（時間與日期一起）；天氣頁與天氣資料流程不動；不改 IPC schema。
-- 字體必須是 OFL 並附授權檔於 `FE/fonts/licenses/`：NEI LED V2、Press Start 2P、Aldrich、Bungee。
+- 字體必須是 OFL 或 CC0 並附授權檔於 `FE/fonts/licenses/`：TRS Million、Press Start 2P、Aldrich、Bungee。
 - 中文註解、識別字用英文；新 QML 檔開頭一段說明用途；改到 `main.cpp` 時一併更新其檔頭說明。
 - 新字串用英文 `qsTr()`；zh_TW 在 Task 7 補。
 - 驗證環境只有 PC mock；Pi 實機未驗證，history.md 如實註明。
@@ -86,7 +86,7 @@ Expected: exit 0，`build/shots/t1.png` 產生（此時畫面還沒有時鐘卡�
 ### Task 2: 四個字體與 `Theme.clockFonts`
 
 **Files:**
-- Create: `FE/fonts/` 內 NEI LED V2、Press Start 2P、Aldrich、Bungee 的 `.ttf`；`FE/fonts/licenses/` 內各自 OFL 全文
+- Create: `FE/fonts/` 內 TRS Million、Press Start 2P、Aldrich、Bungee 的 `.ttf` / `.otf`；`FE/fonts/licenses/` 內各自授權全文
 - Modify: `FE/qml/theme/Theme.qml`
 
 **Interfaces:**
@@ -94,7 +94,7 @@ Expected: exit 0，`build/shots/t1.png` 產生（此時畫面還沒有時鐘卡�
 
 - [ ] **Step 1: 下載字體與授權**
 
-來源：Press Start 2P、Aldrich、Bungee 取自 github.com/google/fonts 的 `ofl/pressstart2p`、`ofl/aldrich`、`ofl/bungee`；NEI LED V2 取自 FontSpace（nei-led-v2-font-f173373）。下載放在暫存目錄（不進版控），只複製需要的 `.ttf` 與授權文字（授權檔命名 `<Font>_OFL.txt`，與現有 `GoogleSansFlex_OFL.txt` 一致）。
+來源：Press Start 2P、Aldrich、Bungee 取自 github.com/google/fonts 的 `ofl/pressstart2p`、`ofl/aldrich`、`ofl/bungee`；TRS Million 取自 dafont（trs-million.font，只用 Rg，不用 Twinkle）。下載放在暫存目錄（不進版控），只複製需要的 `.ttf` 與授權文字（授權檔命名 `<Font>_OFL.txt`，與現有 `GoogleSansFlex_OFL.txt` 一致）。
 
 - [ ] **Step 2: 查家族名**
 
@@ -108,7 +108,7 @@ Expected: 列出四個家族名，填入 `Theme.clockFonts` 的 `family`；`syst
 Run: `FE/build/.../riserbot-frontend --screenshot build/shots/t2.png 2>&1 | grep -E '^fonts:|font failed'`
 Expected: `fonts:` 列出四個新家族名，無 `font failed`。
 
-- [ ] **Step 5: Commit** — `git commit -m "frontend: add clock fonts (NEI LED V2, Press Start 2P, Aldrich, Bungee) and Theme.clockFonts"`
+- [ ] **Step 5: Commit** — `git commit -m "frontend: add clock fonts (TRS Million, Press Start 2P, Aldrich, Bungee) and Theme.clockFonts"`
 
 ---
 
