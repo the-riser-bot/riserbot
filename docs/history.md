@@ -45,6 +45,7 @@
 | 2026-11-25 | 今日摘要（AI 實作）：`RiserbotClient` + `--backend` + fake-riserbotd + 離線狀態 + `module.update` slot；重連修正；riserbotd M1 骨架（Mongoose、UI IPC、設定檔、番茄鐘）；`scripts/` 新增 `_qt/check/dev/shot.sh`（取代 `.ps1`，改在 WSL／Linux 執行）；補 M1 後端計畫與 client 設計文件 | 皆為 PC（WSL）驗證；`.ps1` 已移除，Windows 不再有腳本；Pi 實機未驗證 |
 | 2026-11-25 | 今日摘要（貢獻者自行修改）：App 畫面改為**右滑**離開（`ScreenStack.qml`）；「設定」排到「其他功能」最後（`OthersPage.qml`）；字型改為只採用系統已安裝的繁中字型並在缺字時警告（Linux 缺 CJK）。同日修訂 client 計畫文件（Task 7 的 fake 路徑與腳本說明） | 右滑退出的手勢競爭、Pi 實機未驗證；注意：上方 11-24 版面重整列的「往左滑退出」已過時（`ui-plan.md` 已是右滑） |
 | 2026-11-26 | 今日摘要（AI 實作）：後端加入Arm Soc 的 cmake config，remote debug 功能，並且真實跑一遍上傳，Debug，以及在pi上運作socat並傳送相關schema (如 `{"type":"hello","proto":1,"client":"riserbot-ui"}`) | 先在部署到真實環境前，用Debug模式確認在pi電腦上初步功能可正常運作 |
+| 2026-11-26 | 新增開發映像腳本 `console/image/`（`build.sh`、`config/riserbot-dev.yaml`、`layer/riserbot-dev.yaml`）：rpi-image-gen、Debian 13 trixie arm64 lite（CM4 Lite／SD）、Qt 6.8 執行環境（eglfs、Material、`fonts-noto-cjk`）、rsync／gdbserver／socat／avahi；不編譯，程式靠 deploy.sh 以 rsync/ssh 上傳；密碼與 ssh 公鑰由環境變數傳入不進版控 | PC（WSL Ubuntu）：`ig metadata --lint` 通過、`ig config` 能解析、`ig layer --describe` 依賴解析正常（用上游 rpi-image-gen v2.9.0（tag，已由 85a9345 改為固定 v2.9.0）的 `bin/ig`）。**未驗證**：實際 `build`（未安裝 mmdebstrap 等依賴、未跑）、燒錄與 CM4 開機、套件名稱在 trixie 實際可裝（僅查 packages.debian.org）、eglfs 能否啟動、Material 樣式是否含在 `qml6-module-qtquick-controls`、CM4 eMMC 版需另設（目前 SD／Lite）、DSI 螢幕 overlay 尚未加入 |
 | 2026-11-26 | 今日摘要（AI 實作）：doc文件加入coding style指引 (參考 `https://github.com/SLMT/google-cpp-style-guide-zh-tw` 並簡單化)，並將後端的程式碼做一遍註解的補全與流程圖 | 後續要新增功能，或者要維護功能上都更好理解程式碼在幹嘛 |
 
 ## 下一步
