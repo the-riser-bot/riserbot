@@ -7,7 +7,7 @@
 需求：Qt 6.5+（已用 6.8.3 MinGW 64-bit 驗證）、Qt 附的 CMake 與 Ninja。預設路徑 `C:\Compiler\Qt`，不同請設 `RISERBOT_QT_ROOT` / `RISERBOT_QT_VER`。
 
 ```powershell
-cd 0| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |_Software_Riserbot\device\ui
+cd 02_Software_Riserbot\device\frontend
 .\scripts\dev.ps1                       # 建置並執行
 .\scripts\dev.ps1 --lang en --page 1    # 參數直接接在後面
 .\scripts\dev.ps1 -NoRun                # 只建置
@@ -21,14 +21,14 @@ cd 0| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、�
 | `--lang zh_TW\|en` | 語言（預設 zh_TW） |
 | `--page 0-4` | 起始頁（0 主畫面、1 電腦、2 應用、3 模組、4 其他功能） |
 | `--screen weather\|calendar\|settings\|pomodoro` / `--section 0-5` | 啟動即開 App 畫面 / 搭配 settings 直接進分類 |
-| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |\|2\|3` | 開範例浮層（選擇、確認、快捷選單） |
+| `--dialog 1\|2\|3\|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |
 | `--theme dark\|light\|auto`、`--accent <色名>`、`--remind <分>` | 只影響這次執行 |
 | `--offline`、`--lan`、`--focus` | mock：PC 關機 + 斷網、插網路線、開始番茄鐘 |
 | `--fullscreen`、`--screenshot <png>` | 全螢幕；存圖後離開 |
 
 快捷鍵（mock）：`F11` 全螢幕、`Esc` 還原、`Ctrl+L` 語言、`Ctrl+O` PC 開 / 關機、`Ctrl+N` 斷網、`Ctrl+E` 插拔網路線、`Ctrl+M` 插拔左側模組、`Ctrl+Shift+M` 插拔右側模組、`Alt+Left` 返回上一層 App 畫面、`Ctrl+R` 觸發日曆提醒。
 
-## | `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |. 分層（MVVM）
+## 2. 分層（MVVM）
 
 ```
 qml/  View（Pi 與 PC 共用）            import RiserBot
