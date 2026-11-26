@@ -6,7 +6,7 @@
 
 | 範圍 | 狀態 | 驗證／限制 |
 |---|---|---|
-| 規劃 [plan.md](plan.md) v0.7 | 完成：F1–F8 規格、架構、里程碑 M0–M8 | 待決：螢幕橫放 90°／270°、載板是否引出 5V/GND |
+| 規劃 [plan.md](plan.md) v0.7 | 完成：F1–F8 規格、架構、里程碑 M0–M8 | 待決：800×480 DSI 螢幕實機確認（v0.9） |
 | Pi UI（`device/frontend`） | 七頁、浮層、設定、主題、繁中／英文、MockBackend 完成 | 僅 PC 截圖驗證；Pi 實機（觸控、效能）未驗證 |
 | Material 3 外觀 | 色彩、元件、圖示、彈窗完成；背景拼貼已移除 | 僅 PC 截圖驗證；Pi 實機未驗證 |
 | 設定項 | 部分只存值、尚無效果 | 待 riserbotd 實作 |
@@ -19,7 +19,6 @@
 
 | 日期 | 決策 | 理由／取代關係 |
 |---|---|---|
-| 2026-11 | 螢幕選 Waveshare 5-DSI-TOUCH-A，UI 以 854×480 等比例縮放（已被 2026-11-23 取代） | 原生 720×1280 橫放為 1280×720；GPIO 5V 供電 |
 | 2026-11-23 | UI 與 riserbotd 改用本機 Unix domain socket（`/run/riserbot/frontend.sock`）+ NDJSON，取代 `ws /ws/ui`；Mongoose 只服務桌面端（`/ws/agent`、REST）並當 HTTPS client。僅更新文件：plan.md（v0.8：§2、§3.1–3.3、F6、F7、M1、§7）與 `shared/contracts/` 草稿，尚無程式碼，MockBackend 與 UI 不變 | 區網不再暴露 UI 通道、UI 不需 qtwebsockets；代價：多一個行程間的重連與快照流程。待確認：鎖定的 Mongoose 版本能否把外部 fd 併入 event loop；UI 設定 `system.backend` 仍存 `ws://…`，實作 `RiserbotClient` 時改；全部未在 Pi 實機驗證 |
 | 2026-11-23 | 桌面端由 C# Avalonia 改為 C++ / Qt 6 Quick（與 Pi UI 統一工具鏈、MVVM、`qsTr()`/`.ts`、CMake）；專案結構改為 `app`／`agent-core`／`platform`／`platform-{win,linux,macos}`。僅更新文件（plan.md §2、§4、F7、F8，README、AGENTS.md），尚無程式碼，`desktop/` 仍為空 | 統一開發；代價：LibreHardwareMonitorLib 是 .NET 函式庫無法使用，Windows 溫度讀取方案待決（plan.md §4）；Qt LGPL 散布義務待確認 |
 | 2026-11-23 | 電腦頁「靜音」按鈕改為切換：顯示「靜音／取消靜音」與對應圖示（`PcViewModel.muted` = 靜音旗標或音量為 0；拖動音量滑桿自動取消靜音；音量為 0 時按「取消靜音」恢復上次音量，預設 30）；音量圖示同樣跟隨 `muted`。僅 PC 編譯通過並截圖確認未靜音狀態顯示「Mute」；點擊切換、Pi 實機未驗證 | 靜音狀態為樂觀更新；協定尚無 muted 欄位，桌面端回報後以 `setLevels(..., muted)` 覆蓋，schema 待補；mock 不回報 muted，故不會被覆蓋 |
@@ -51,6 +50,7 @@
 | 2026-11-26 | `device/ui` 改名 `device/frontend`：CMake 專案與執行檔 `riserbot-ui` → `riserbot-frontend`、`ui.sock` → `frontend.sock`、hello 的 `client` 值 → `riserbot-frontend`（`ipc.schema.json`、後端、前端與測試同步）、後端 `ipc_ui.{c,h}` → `ipc_frontend.{c,h}`、`docs/ui-plan.md` → `frontend-plan.md`；腳本、映像 layer、README、plan、AGENTS.md（順手把過時的 `dev.ps1`/`shot.ps1` 改為 `.sh`）一併更新；歷史紀錄與 `docs/superpowers/` 內的舊路徑也已改成新名稱（內文當時叫 `riserbot-ui`／`ui.sock`）。**這是協定的相容性中斷**：舊版前端連不上新版 riserbotd | PC（WSL）：後端 `cmake` 重建通過、`tests/test_ipc.py` 輸出 `ipc ok`、`bash -n` 腳本通過。**未驗證**：前端（此環境無 Qt，沒重建也沒跑 `check.sh` 與單元測試）、Pi 實機；`setApplicationName` 改名使 PC 上舊的 QSettings 設定不會被沿用；Pi 上已部署的舊目錄 `~/riserbot-ui` 需手動刪除 |
 | 2026-11-26 | 設定頁新增「授權」分類（第 7 項）：GPL 系列軟體（Mongoose GPL-2.0、Qt 與 Qt Quick Controls Material 樣式 LGPL-3.0＋GPL-3.0 全文）、6 套字型（OFL 5 套含系統套件 Noto Sans CJK TC、TRS Million CC0）、Material Symbols（Apache-2.0），點開顯示全文；資料在 `LicenseData.js`，全文打包進 qrc | PC mock（Linux）：清單與全文頁（Qt、Material Symbols）截圖確認。**未驗證**：Pi 實機；zh_TW 翻譯尚未填（`Licences`、`Software (GPL)`、`Fonts`、`Icons`、`Open-source software, fonts and icons`、`Licence text not found: %1`）；mbedTLS 尚未連結進程式，未列入 |
 | 2026-11-26 | 首頁左上改為時間＋日期＋天氣合併卡（`ClockWeatherCard`）；時鐘 5 種字體（Google Sans Flex、TRS Million、Press Start 2P、Aldrich、Bungee）× 3 種排版（橫排、直排、類比），設定 > 外觀新增 `appearance.clockFont`／`appearance.clockLayout`；狀態列時鐘在首頁隱藏；`WeatherCard` 只留天氣畫面用的版本。僅 PC mock 截圖驗證（`scripts/check.sh` 125+ 張、`tst_clockmath` 5 項通過），Pi 實機字體渲染與 CM4 效能未驗證 | 原本想用 Petitinho，授權不明改用 Bungee（OFL）；LCD 點矩陣欄位先後試過 Doto、Pixelify Sans，最後用 TRS Million；Bentham 因舊式數字不好讀，改用 Aldrich（V1 的字體檔內嵌非商業授權，改用附完整 OFL 的 V2）；類比表盤不使用字體設定 |
+| 2026-11-26 | 螢幕定為 800×480 DSI 觸控螢幕，插上 DSI 即可使用、不需額外設定；plan.md v0.9 刪除舊螢幕的 `config.txt` overlay、`cmdline.txt` 旋轉、觸控旋轉矩陣、GPIO 5V 供電說明，本表也刪除舊螢幕的選型紀錄。開發映像因此不需加 DSI overlay（取代 11-26 映像列的「DSI 螢幕 overlay 尚未加入」） | 僅改文件。**未驗證**：Pi 實機上插上即顯示、觸控方向、背光節點是否存在 |
 
 ## 下一步
 

@@ -1,6 +1,6 @@
 # RiserBot 開發規劃
 
-> v0.8（2026-11-23）｜Raspberry Pi CM4 + Raspberry Pi OS Lite 64-bit｜Waveshare 5-DSI-TOUCH-A（原生 720×1280，橫放 1280×720）｜增高架外型
+> v0.9（2026-11-26）｜Raspberry Pi CM4 + Raspberry Pi OS Lite 64-bit｜DSI 觸控螢幕 800×480｜增高架外型
 
 ## 1. 範圍
 
@@ -37,16 +37,8 @@ flowchart LR
 ## 3. Pi 端
 
 ### 3.1 執行環境
-- 螢幕：Waveshare 5-DSI-TOUCH-A，5 吋 IPS、原生 720×1280（**直式**）、最高 60 Hz，GT911 電容觸控（I2C、5 點），背光由軟體調整
-- 供電：螢幕由 GPIO 的 **5V / GND** 供電（4.75–5.3 V，電流需 ≥ 0.5 A，不足會無法啟動或顯示異常），**不是**由 DSI 供電；載板要引出 5V 與 GND 排針給它
-- 接線：Pi 5 / CM 系列用 22-pin FPC（200 mm），Pi 4B 用 15-pin 的 DSI-Cable-12cm；官方頁把 CM4 與 Pi5/CM5/CM3+ 寫在同一段通用說明，預設用 DSI1
-- `config.txt`（官方 wiki）：
-  ```
-  dtoverlay=vc4-kms-v3d
-  dtoverlay=vc4-kms-dsi-waveshare-panel-v2,5_0_inch_a      # DSI1；接 DSI0 在最後加 ,dsi0
-  ```
-- 橫放：`/boot/firmware/cmdline.txt` 最前面加 `video=DSI-1:720x1280e,rotate=90`（Pi 5 / CM5 名稱可能是 `DSI-2`）；觸控用 `/etc/udev/rules.d/99-waveshare-touch.rules` 設定旋轉矩陣，90° 為 `ENV{ID_INPUT_TOUCHSCREEN}=="1", ENV{LIBINPUT_CALIBRATION_MATRIX}="0 -1 1 1 0 0"`（180° / 270° 的矩陣見 wiki）。旋轉方向（90° 或 270°）依機構決定，需實機確認畫面與觸控一致
-- 背光：`/sys/class/backlight/*/brightness`（0–255，0 最暗），riserbotd 提供亮度與夜間調暗設定
+- 螢幕：DSI 觸控螢幕，800×480 橫式；接上 DSI 即可使用，不需額外設定（不改 `config.txt`、`cmdline.txt`，也不設觸控旋轉）。尚未在實機驗證
+- 背光：`/sys/class/backlight/*/brightness`，riserbotd 提供亮度與夜間調暗設定；此螢幕是否有 backlight 節點與數值範圍需實機確認
 - Qt 以 `QT_QPA_PLATFORM=eglfs` 直接全螢幕輸出，觸控用 libinput，不需要桌面環境或 compositor
 - 套件：apt 安裝 Qt 6（qtbase 含 QtNetwork 的 `QLocalSocket`、qtdeclarative、Quick Controls、Qt Linguist 工具；UI 不再需要 qtwebsockets）、`fonts-noto-cjk`、`avahi-daemon`
 - `riserbot-frontend.service`、`riserbotd.service` 由 systemd 管理，當掉自動重啟
@@ -86,7 +78,7 @@ flowchart LR
 | ViewModel | `WeatherViewModel`、`CalendarViewModel`、`PcViewModel`、`PomodoroViewModel`、`ModuleListModel`；`Q_PROPERTY` + `NOTIFY` 公開狀態，`Q_INVOKABLE` 提供指令，`QML_ELEMENT` / `QML_SINGLETON` 註冊 |
 | Model | `RiserbotClient`：`QLocalSocket` 連線、`readLine()` 逐行解析 NDJSON、自動重連，依訊息 `type` 分派給 ViewModel；ViewModel 的 `commandRequested(type, args)` 經它序列化後送出 （M1 已實作；PC 以 fake-riserbotd 驗證，Pi 實機未驗證）|
 
-- 等比例顯示：以 800×480（5:3）為設計尺寸，根 Item 依 `min(寬/800, 高/480)` 縮放並置中；800×480 螢幕為 1:1，1280×720 時為 1.5 倍（上下各留 0 像素、左右各留約 40 像素）
+- 等比例顯示：以 800×480（5:3）為設計尺寸，根 Item 依 `min(寬/800, 高/480)` 縮放並置中；實機螢幕即 800×480，為 1:1；其他尺寸（PC 視窗、`--size 1280x720` 截圖）依比例縮放
 - 開發：PC 上用 Qt Creator 跑桌面版、連 mock 後端；部署到 Pi 時原生編譯或交叉編譯 aarch64
 
 ## 4. 桌面端（C++ / Qt 6）
@@ -322,15 +314,14 @@ flowchart LR
 | M8 | 裝進增高架後全部功能正常 |
 
 ## 7. 待決事項
-- [ ] 螢幕橫放的旋轉方向（90° 或 270°，決定 `rotate=` 與觸控矩陣）；載板是否引出 5V / GND 給螢幕供電
+- [ ] 800×480 DSI 螢幕在 CM4 載板上實機確認：插上即顯示、觸控方向正確、背光可調
 
-已決：螢幕 Waveshare 5-DSI-TOUCH-A、TLS 用 mbedTLS、模組 MCU 用 STM32C071、UI 與 riserbotd 用本機 Unix socket + NDJSON（2026-11-23）。
+已決：TLS 用 mbedTLS、模組 MCU 用 STM32C071、UI 與 riserbotd 用本機 Unix socket + NDJSON（2026-11-23）；螢幕 800×480 DSI（2026-11-26）。
 
 待補：桌面端通道（`/ws/agent`）的 schema 尚未建立，M2 前補 `agent.schema.json`。
 
 ## 參考
 - Qt for Embedded Linux：https://doc.qt.io/qt-6/embedded-linux.html
-- Waveshare 5-DSI-TOUCH-A：https://www.waveshare.com/5-dsi-touch-a.htm ／ Wiki：https://www.waveshare.com/wiki/5-DSI-TOUCH-A
 - 如何將 Google 行事曆 API 串接整合（格安架網站）：https://blog.geandesignstudio.com/how-google-calendar-api-integration/
 - Google OAuth 用戶端與重新導向 URI 規則：https://support.google.com/cloud/answer/15549257
 - Google Calendar API scopes：https://developers.google.com/calendar/api/auth

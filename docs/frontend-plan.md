@@ -1,6 +1,6 @@
 # riserbot-frontend（Qt 6 Quick，C++ ViewModel）
 
-> 對應 [plan.md](plan.md) §3.3、F1–F7｜螢幕 Waveshare 5-DSI-TOUCH-A，改用 800×480｜PC 開發版（mock 後端）可執行
+> 對應 [plan.md](plan.md) §3.3、F1–F7｜螢幕 800×480 DSI｜PC 開發版（mock 後端）可執行
 
 ## 1. 執行（Windows PC）
 
@@ -102,7 +102,7 @@ device/frontend/
 | 首頁時鐘（5 字體 × 橫排／直排／類比，`ClockWeatherCard`）、設定 > 外觀 > 時鐘 | 完成（PC mock 以 `scripts/check.sh` 截圖矩陣驗證；Pi 實機未驗證） |
 | 設定項「只存值、尚無實際效果」 | `weather.interval`、`calendar.sound / sync / google / outlook`、`pomodoro.sound`、`system.brightness / nightDim`、`pc.wakeRetries / wakeTimeout` 等，等 riserbotd 實作後才有作用 |
 | 登出 / 鎖定 | 只送指令（`pc.logout`、`pc.lock`），等桌面端實作 |
-| Pi 實機（觸控、效能、5-DSI-TOUCH-A 橫放） | 未驗證，M0 |
+| Pi 實機（800×480 DSI 螢幕、觸控、效能） | 未驗證，M0 |
 | `RiserbotClient`（QLocalSocket）取代 MockBackend | 已實作（PC） |
 | 交叉編譯 aarch64、systemd service | M0 / M1 |
 
