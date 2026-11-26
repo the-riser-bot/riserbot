@@ -52,6 +52,7 @@
 | 2026-11-26 | 首頁左上改為時間＋日期＋天氣合併卡（`ClockWeatherCard`）；時鐘 5 種字體（Google Sans Flex、TRS Million、Press Start 2P、Aldrich、Bungee）× 3 種排版（橫排、直排、類比），設定 > 外觀新增 `appearance.clockFont`／`appearance.clockLayout`；狀態列時鐘在首頁隱藏；`WeatherCard` 只留天氣畫面用的版本。僅 PC mock 截圖驗證（`scripts/check.sh` 125+ 張、`tst_clockmath` 5 項通過），Pi 實機字體渲染與 CM4 效能未驗證 | 原本想用 Petitinho，授權不明改用 Bungee（OFL）；LCD 點矩陣欄位先後試過 Doto、Pixelify Sans，最後用 TRS Million；Bentham 因舊式數字不好讀，改用 Aldrich（V1 的字體檔內嵌非商業授權，改用附完整 OFL 的 V2）；類比表盤不使用字體設定 |
 | 2026-11-26 | 螢幕定為 800×480 DSI 觸控螢幕，插上 DSI 即可使用、不需額外設定；plan.md v0.9 刪除舊螢幕的 `config.txt` overlay、`cmdline.txt` 旋轉、觸控旋轉矩陣、GPIO 5V 供電說明，本表也刪除舊螢幕的選型紀錄。開發映像因此不需加 DSI overlay（取代 11-26 映像列的「DSI 螢幕 overlay 尚未加入」） | 僅改文件。**未驗證**：Pi 實機上插上即顯示、觸控方向、背光節點是否存在 |
 | 2026-11-26 | 網速改為進度條（首頁與 Pc 頁），刻度取最近 60 筆峰值、下限 1 MB/s。| 驗證：PC mock；CM4 未驗證。|
+| 2026-11-26 | 電源按鈕改為與 App 啟動相同的磚（`PowerTile.qml`）：首頁快速啟動為 3 個 App＋電源一列、應用頁放在格子最後、電腦頁的睡眠 / 重新啟動 / 關機與離線時的大「開機」鈕收進同一顆電源磚（與 3 個巨集排 2×2），電源選單補上「睡眠」。離線時只停用 App／巨集磚，停用樣式統一用 `Theme.stateDisabled`（`TileButton`）；應用頁 `GridView` 改為 `Flickable`＋`Grid` | PC mock（Windows、Qt 6.8.3 MSVC）：建置通過，首頁 / 電腦 / 應用頁 × 深淺 × 中英、離線、電源選單共 17 組截圖，log 無 QML 錯誤（抽看其中 7 張）。**未驗證**：實際點擊（開選單、開機、睡眠確認）、App 很多時電源磚需捲動、`check.sh` 完整矩陣、Pi 實機 |
 
 ## 下一步
 

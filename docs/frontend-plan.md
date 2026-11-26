@@ -51,13 +51,13 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 
 | 索引 | 頁面 | 重點 |
 |---|---|---|
-| 0 | 主畫面（預設） | 四窗：左上時間＋日期＋今日天氣的合併卡（`ClockWeatherCard`，時鐘字體與排版見設定 > 外觀；點進天氣畫面）、右上 PC 狀態（點進電腦頁）、左下番茄鐘（點進番茄鐘設定畫面）、右下快速啟動前 3 個 App（點進應用頁；卡片右上角有 PC 電源選單按鈕）。左欄窄、右欄寬（2:3） |
-| 1 | 電腦 | 狀態曲線；音量、亮度、巨集；睡眠 / 重新啟動 / 關機（依「確認電源操作」先確認） |
-| 2 | 應用 | 快速啟動（只送 id，實際路徑在桌面端） |
+| 0 | 主畫面（預設） | 四窗：左上時間＋日期＋今日天氣的合併卡（`ClockWeatherCard`，時鐘字體與排版見設定 > 外觀；點進天氣畫面）、右上 PC 狀態（點進電腦頁）、左下番茄鐘（點進番茄鐘設定畫面）、右下快速啟動前 3 個 App 加一顆電源磚（一列 4 格；點卡片空白處進應用頁，電源磚開 PC 電源選單）。左欄窄、右欄寬（2:3） |
+| 1 | 電腦 | 狀態曲線；音量、亮度；巨集與電源磚排成兩欄（3 個巨集時為 2×2），電源磚開 PC 電源選單 |
+| 2 | 應用 | 快速啟動（只送 id，實際路徑在桌面端）；格子最後一格是電源磚 |
 | 3 | 模組 | 左、右兩個大按鈕對應兩個擴充模組槽，未插入則不可按；點入跳出變暗浮層（`ModuleDialog.qml`）進行韌體更新 |
 | 4 | 其他功能 | 圖示格（排版同應用頁）：天氣、日曆、設定、番茄鐘設定；點格子開 App 畫面 |
 
-- **頂列**：左 = 時鐘 + 日期（電源選單已移到「快速啟動」卡片的電源按鈕）；右 = 同一個外框內的 Wi-Fi（或 LAN）與 PC 圖示（PC 在線時亮燈、開機中閃爍）。
+- **頂列**：左 = 時鐘 + 日期（電源選單由各頁的電源磚開啟）；右 = 同一個外框內的 Wi-Fi（或 LAN）與 PC 圖示（PC 在線時亮燈、開機中閃爍）。
 - **指示點**：右緣垂直的頁面指示點（`PageDots.qml`，寬 `Theme.dotsW` 20px，目前頁為拉長的 pill），可點擊跳頁；上下滑換頁並循環（`LoopPages.qml`）。沒有導覽列。
 - **App 畫面**（`ScreenStack.qml` + `AppScreen.qml`）：天氣、日曆、番茄鐘、系統設定是從右側滑入、蓋在頁面上的全螢幕畫面（狀態列保持），上方有 52px 標題列（返回箭頭、圖示、標題）。返回箭頭、往右滑（水平 >= 80px 且明顯大於垂直位移）或 `Alt+Left`（dev）退出一層，回到進來的那一頁。同一時間只有一個畫面。
   - 內容約定：畫面內容元件可提供 `topInset`、`screenTitle`、`screenIcon`、`back()`（回傳 `true` = 已自行消化返回，例如設定子頁先退回清單）；`ScreenStack` 把 `topInset` 設為 `Theme.gap`。
@@ -77,7 +77,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 
 - **主題**（`qml/theme/Theme.qml`）：外觀 > 模式 暗 / 亮 / 自動（跟系統設定的夜間時段）；主題色 9 色 = 紅橙黃綠藍靛紫 + 白 + 黑，色票 `Theme.swatches`（name + preview），實際角色色來自 `Palette.js`（見上方設計系統）。
 - **字體**（`fonts/`，建置時複製到 exe 旁）：內文 Google Sans Flex（OFL 1.1，可變字型；中文 fallback 系統 Noto Sans TC，Pi 需 `apt install fonts-noto-cjk`）；全部文字（含數字）統一用此字型；圖示 Material Symbols Rounded（Apache 2.0，靜態子集 `MaterialSymbolsRounded.ttf`）。授權檔在 `fonts/licenses/`。首頁時鐘另有 5 種字體（`Theme.clockFonts`）：Google Sans Flex、TRS Million（LCD 點矩陣，像素點陣風，CC0，檔案 `TRSMillion-Regular.otf`）、Press Start 2P、Aldrich、Bungee，皆 OFL 1.1（TRS Million 是 CC0），授權檔在 `fonts/licenses/`。全部使用標準字重。
-- **全螢幕排版與換頁**：頁面填滿 800×480（右側讓出指示點 `Theme.dotsW`），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮（避開狀態列）。頂端為 Android 風格狀態列（`Theme.statusBarH` 32px，`surface` 底色，文字與圖示用 `inkSurface`）：左 = 時鐘、日期（首頁時隱藏，因為首頁的時鐘卡已有；從首頁開 App 畫面時會重新出現），右 = Wi-Fi／LAN（點開設定 > 系統畫面）、PC 狀態（亮 = 線上、閃爍 = 喚醒中、暗 = 關機；點開電腦頁）。頁面由 `LoopPages.qml` 承載，上下滑動切頁並循環（最後一頁往下接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁）。`QuickMenu.qml`（PC 電源選單：開機 / 關機 / 重新啟動 / 登出 / 鎖定）由首頁與應用頁「快速啟動」卡片右上角的電源按鈕（`IconButton.qml`）開啟，是置中的 M3 對話框，背景變暗（scrim 50%）。
+- **全螢幕排版與換頁**：頁面填滿 800×480（右側讓出指示點 `Theme.dotsW`），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮（避開狀態列）。頂端為 Android 風格狀態列（`Theme.statusBarH` 32px，`surface` 底色，文字與圖示用 `inkSurface`）：左 = 時鐘、日期（首頁時隱藏，因為首頁的時鐘卡已有；從首頁開 App 畫面時會重新出現），右 = Wi-Fi／LAN（點開設定 > 系統畫面）、PC 狀態（亮 = 線上、閃爍 = 喚醒中、暗 = 關機；點開電腦頁）。頁面由 `LoopPages.qml` 承載，上下滑動切頁並循環（最後一頁往下接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁）。`QuickMenu.qml`（PC 電源選單：開機 / 關機 / 重新啟動 / 睡眠 / 登出 / 鎖定；關機、重新啟動、睡眠、登出依「確認電源操作」先確認）由首頁、電腦頁與應用頁的電源磚（`PowerTile.qml`，即 `TileButton`；PC 離線時仍可按，用來開機）開啟，是置中的 M3 對話框，背景變暗（scrim 50%）。
 - **圖示**：`Icon.qml` 只負責顯示，頁面寫 `name: "home"`；名稱對 Material Symbols 的對照在 `scripts/icons.json`，由 `scripts/gen_icons.py` 產生字型子集 `fonts/MaterialSymbolsRounded.ttf` 與字元表 `qml/components/IconGlyphs.js`。`wifi-0..3` 對應 `wifi_off` / `network_wifi_1_bar` / `network_wifi_2_bar` / `wifi`，`lan` 為有線。要加圖示：在 `icons.json` 加一行，重新下載來源字型（Apache 2.0，github.com/google/material-design-icons `variablefont/`，放 `build/_dl/`，不進版控）後執行腳本，提交產物。
 - **多語系**：QML 字串用英文 `qsTr()`；zh_TW 由 `i18n/riserbot_zh_TW.ts` → `.qm`（編進資源）。新增字串後 `lupdate qml -ts i18n/riserbot_zh_TW.ts`、補翻譯、重新建置。日期時間用 `QLocale`。
 
