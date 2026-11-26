@@ -26,7 +26,7 @@ cd 0| `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、�
 | `--offline`、`--lan`、`--focus` | mock：PC 關機 + 斷網、插網路線、開始番茄鐘 |
 | `--fullscreen`、`--screenshot <png>` | 全螢幕；存圖後離開 |
 
-快捷鍵（mock）：`F11` 全螢幕、`Esc` 還原、`Ctrl+L` 語言、`Ctrl+O` PC 開 / 關機、`Ctrl+N` 斷網、`Ctrl+E` 插拔網路線、`Ctrl+M` 插拔左側模組、`Ctrl+Shift+M` 插拔右側模組、`Alt+Left` 返回上一層 App 畫面。
+快捷鍵（mock）：`F11` 全螢幕、`Esc` 還原、`Ctrl+L` 語言、`Ctrl+O` PC 開 / 關機、`Ctrl+N` 斷網、`Ctrl+E` 插拔網路線、`Ctrl+M` 插拔左側模組、`Ctrl+Shift+M` 插拔右側模組、`Alt+Left` 返回上一層 App 畫面、`Ctrl+R` 觸發日曆提醒。
 
 ## | `--dialog 1|2|3|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |. 分層（MVVM）
 
