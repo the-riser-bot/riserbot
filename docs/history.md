@@ -51,6 +51,7 @@
 | 2026-11-26 | 設定頁新增「授權」分類（第 7 項）：GPL 系列軟體（Mongoose GPL-2.0、Qt 與 Qt Quick Controls Material 樣式 LGPL-3.0＋GPL-3.0 全文）、6 套字型（OFL 5 套含系統套件 Noto Sans CJK TC、TRS Million CC0）、Material Symbols（Apache-2.0），點開顯示全文；資料在 `LicenseData.js`，全文打包進 qrc | PC mock（Linux）：清單與全文頁（Qt、Material Symbols）截圖確認。**未驗證**：Pi 實機；zh_TW 翻譯尚未填（`Licences`、`Software (GPL)`、`Fonts`、`Icons`、`Open-source software, fonts and icons`、`Licence text not found: %1`）；mbedTLS 尚未連結進程式，未列入 |
 | 2026-11-26 | 首頁左上改為時間＋日期＋天氣合併卡（`ClockWeatherCard`）；時鐘 5 種字體（Google Sans Flex、TRS Million、Press Start 2P、Aldrich、Bungee）× 3 種排版（橫排、直排、類比），設定 > 外觀新增 `appearance.clockFont`／`appearance.clockLayout`；狀態列時鐘在首頁隱藏；`WeatherCard` 只留天氣畫面用的版本。僅 PC mock 截圖驗證（`scripts/check.sh` 125+ 張、`tst_clockmath` 5 項通過），Pi 實機字體渲染與 CM4 效能未驗證 | 原本想用 Petitinho，授權不明改用 Bungee（OFL）；LCD 點矩陣欄位先後試過 Doto、Pixelify Sans，最後用 TRS Million；Bentham 因舊式數字不好讀，改用 Aldrich（V1 的字體檔內嵌非商業授權，改用附完整 OFL 的 V2）；類比表盤不使用字體設定 |
 | 2026-11-26 | 螢幕定為 800×480 DSI 觸控螢幕，插上 DSI 即可使用、不需額外設定；plan.md v0.9 刪除舊螢幕的 `config.txt` overlay、`cmdline.txt` 旋轉、觸控旋轉矩陣、GPIO 5V 供電說明，本表也刪除舊螢幕的選型紀錄。開發映像因此不需加 DSI overlay（取代 11-26 映像列的「DSI 螢幕 overlay 尚未加入」） | 僅改文件。**未驗證**：Pi 實機上插上即顯示、觸控方向、背光節點是否存在 |
+| 2026-11-26 | 網速改為進度條（首頁與 Pc 頁），刻度取最近 60 筆峰值、下限 1 MB/s。| 驗證：PC mock；CM4 未驗證。|
 
 ## 下一步
 
