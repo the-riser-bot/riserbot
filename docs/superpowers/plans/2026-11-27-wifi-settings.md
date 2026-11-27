@@ -358,14 +358,13 @@ Expected: `ok: ... run(s)`；抽看網路頁與密碼畫面截圖無破版。手
 
 ---
 
-### Task 8: 映像、部署與文件
+### Task 8: 系統設定、部署與文件
 
 **Files:**
-- Modify: `console/image/layer/riserbot-dev.yaml`、`device/frontend/scripts/setup-pi.sh`、`docs/frontend-plan.md`、`docs/history.md`、`docs/plan.md`（F9 狀態）
+- Modify: `device/scripts/setup-pi.sh`、`docs/frontend-plan.md`、`docs/history.md`、`docs/plan.md`（F9 狀態）
 
-- [ ] **Step 1: 映像**：套件加 `network-manager`、`polkitd`、`firmware-brcm80211`、`wireless-regdb`；customize hook 寫入 modprobe 地區碼與 polkit 規則（內容同 `device/system/polkit/`，兩邊註明要同步）；依 Task 1 結果停用衝突的網路服務。
-- [ ] **Step 2: `setup-pi.sh`**：加同樣套件，`scp` 規則檔並安裝。
-- [ ] **Step 3: 檢查** Run: `bash -n device/frontend/scripts/setup-pi.sh`；`ig metadata --lint` 比照 history.md 2026-11-26 的做法。Expected: 通過（無 `ig` 環境就記為未驗證）。
-- [ ] **Step 4: 文件**：frontend-plan（`--section 0-7`、`--dialog 5`、分類順序、新元件）；history.md 記錄成果、環境與未驗證項目。
-- [ ] **Step 5: Commit** `console: add NetworkManager and Wi-Fi permissions to the image`
-- [ ] **Step 6（貢獻者）: Pi 實機驗收** spec §10，結果記入 history.md；通過後才把 M9 視為完成。
+- [ ] **Step 1: `setup-pi.sh`**：套件加 `network-manager`、`polkitd`、`firmware-brcm80211`、`wireless-regdb`；`scp` `device/system/polkit/` 的規則檔並安裝；寫入 modprobe 地區碼；依 Task 1 結果停用衝突的網路服務。沿用 `==> [n/總數]` 英文進度輸出（總數一併更新）。
+- [ ] **Step 2: 檢查** Run: `bash -n device/scripts/setup-pi.sh`。Expected: 無輸出。
+- [ ] **Step 3: 文件**：frontend-plan（`--section 0-7`、`--dialog 5`、分類順序、新元件）；history.md 記錄成果、環境與未驗證項目。
+- [ ] **Step 4: Commit** `device: add NetworkManager and Wi-Fi permissions to setup-pi.sh`
+- [ ] **Step 5（貢獻者）: Pi 實機驗收** spec §10，結果記入 history.md；通過後才把 M9 視為完成。

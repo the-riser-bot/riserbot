@@ -51,7 +51,7 @@ flowchart LR
 | `docs/` | 規劃、UI 規劃、開發歷程 |
 
 ## 執行環境
-- 經過修改的 Raspberry Pi OS Lite 64-bit（不需要桌面環境，使用rpi-image-gen做精簡 & 映像包裝）
+- 官方 Raspberry Pi OS Lite 64-bit（trixie，不需要桌面環境）；開發環境用 [`setup-pi.sh`](02_Software_Riserbot/README.zh-TW.md#pi-開發環境) 設定。正式映像與 OTA 之後由 [rpiota](https://github.com/minexo79/rpiota) 整合
 - 套件：Qt 6（qtbase、qtdeclarative）、`avahi-daemon`；不需要 Wayland compositor
 - 桌面端：Qt 6（C++），Windows 10/11 優先
 

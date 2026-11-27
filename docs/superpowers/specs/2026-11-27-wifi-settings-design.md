@@ -110,10 +110,12 @@
 - 開發參數 `--dialog 5` 直接開密碼畫面，供 `check.sh` 截圖。
 - 新字串補 `riserbot_zh_TW.ts`；缺的圖示（鎖、重新整理等）照 `frontend-plan.md` §4 加進圖示子集。
 
-## 8. 映像與權限
+## 8. 系統設定與權限
 
-- 開發映像加入 `network-manager`、`polkitd`、`firmware-brcm80211`、`wireless-regdb`。
-- polkit 規則：群組 `riserbot` 可掃描、控制網路、修改系統連線設定，不給其他 NetworkManager 權限。`setup-pi.sh` 需安裝同樣的套件與規則。
+以下都由 `device/scripts/setup-pi.sh` 安裝：
+
+- 套件 `network-manager`、`polkitd`、`firmware-brcm80211`、`wireless-regdb`。
+- polkit 規則：群組 `riserbot` 可掃描、控制網路、修改系統連線設定，不給其他 NetworkManager 權限。
 - 無線地區碼固定 `TW`（modprobe 設定 `cfg80211 ieee80211_regdom=TW`）。
 
 ## 9. 尚未查證（實作第一步，在 Pi 上做）
@@ -121,7 +123,7 @@
 任一項不成立就停下來回報，並重新決定作法。
 
 1. 手上的 CM4 有無線模組。
-2. 目前映像由什麼管理網路；改用 NetworkManager 後有線與 ssh 部署仍可用。
+2. 目前系統由什麼管理網路；改用 NetworkManager 後有線與 ssh 部署仍可用。
 3. `nmcli --ask` 能從標準輸入讀密碼（WPA2 與 WPA3 各試一次）。
 4. 密碼錯誤與 DHCP 失敗時 nmcli 的結束碼與訊息（用來區分 `auth_failed`、`dhcp_failed`）。
 5. 換網路失敗後，NetworkManager 會連回原本的網路。
@@ -136,5 +138,5 @@
 
 ## 11. 分工
 
-- Agent：schema、plan.md、riserbotd、UI、mock、映像、PC 測試。
+- Agent：schema、plan.md、riserbotd、UI、mock、系統設定、PC 測試。
 - 貢獻者：新字串的繁中翻譯確認、§9 與 §10 的 Pi 實機驗證。
