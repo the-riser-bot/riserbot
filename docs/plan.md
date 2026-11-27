@@ -1,10 +1,10 @@
 # RiserBot 開發規劃
 
-> v0.9（2026-11-26）｜Raspberry Pi CM4 + Raspberry Pi OS Lite 64-bit｜DSI 觸控螢幕 800×480｜增高架外型
+> v0.10（2026-11-27）｜Raspberry Pi CM4 + Raspberry Pi OS Lite 64-bit｜DSI 觸控螢幕 800×480｜增高架外型
 
 ## 1. 範圍
 
-v1 要做 F1 天氣顯示、F2 電腦控制、F3 日曆通知、F4 番茄鐘、F5 電腦狀態資訊、F6 擴充模組管理、F7 語言設定（繁體中文 / English）、F8 快速開啟應用程式，規格見 §5。
+v1 要做 F1 天氣顯示、F2 電腦控制、F3 日曆通知、F4 番茄鐘、F5 電腦狀態資訊、F6 擴充模組管理、F7 語言設定（繁體中文 / English）、F8 快速開啟應用程式、F9 裝置端 Wi-Fi 設定，規格見 §5。
 
 暫緩：AI 語音助理（類似絕區零的 Fairy）、藍牙喇叭、擴充模組硬體本體。
 
@@ -56,6 +56,7 @@ flowchart LR
 | wol | 送 magic packet（UDP 廣播，port 9） |
 | config | 讀寫設定、驗證欄位、遮蔽密鑰 |
 | module_mgr | libudev 熱插拔、termios 序列通訊 |
+| net | 以 `nmcli` 回報網路狀態、掃描、連接、忘記 Wi-Fi（F9） |
 
 - 單執行緒 event loop（`mg_mgr_poll`），計時器用 `mg_timer_add`
 - **Mongoose 的角色**：只對外服務桌面端（`/ws/agent`、REST）；另外作為 HTTPS client 呼叫 OpenWeather、Google、Microsoft。UI 不經過 Mongoose 的監聽側
@@ -284,6 +285,27 @@ sequenceDiagram
     P-->>UI: app.launch.result
 ```
 
+### F9 裝置端 Wi-Fi 設定
+詳細設計：[2026-11-27-wifi-settings-design.md](superpowers/specs/2026-11-27-wifi-settings-design.md)。尚未實作；其中 §9 的項目需先在 Pi 查證。
+
+- 在「設定 > 網路」（設定清單第一項）掃描、連接、忘記 Wi-Fi；支援開放網路與 WPA2／WPA3 個人網路，不支援隱藏網路、企業 802.1X、WEP、固定 IP、Wi-Fi 開關
+- 密碼用 UI 自製的螢幕鍵盤輸入
+- riserbotd 呼叫 `nmcli`（NetworkManager），不經 shell；密碼走子行程標準輸入，不寫 log、不存進 `config.json`
+- IPC 訊息：`network.status`、`network.scan`、`network.connect`、`network.forget`、`network.list`、`network.result`（`ipc.schema.json`）
+
+```mermaid
+sequenceDiagram
+    participant UI as riserbot-frontend
+    participant P as riserbotd
+    participant N as NetworkManager
+    UI->>P: network.scan
+    P->>N: nmcli device wifi list
+    P-->>UI: network.list
+    UI->>P: network.connect {ssid, password}
+    P->>N: nmcli device wifi connect（密碼走 stdin）
+    P-->>UI: network.result / network.list / network.status
+```
+
 ## 6. 里程碑
 
 ```mermaid
@@ -299,6 +321,8 @@ flowchart LR
     M4 --> M8
     M5 --> M8
     M6 --> M8
+    M1 --> M9["M9 裝置端 Wi-Fi"]
+    M9 --> M8
 ```
 
 | 階段 | 驗收條件 |
@@ -312,6 +336,7 @@ flowchart LR
 | M6 | Nucleo-C071 插拔可識別、可下指令、可 DFU 更新 |
 | M7 | Linux 桌面端完整，macOS 基本可用 |
 | M8 | 裝進增高架後全部功能正常 |
+| M9 | Pi 上可掃描、連接開放與加密網路、顯示密碼錯誤、忘記網路，重開機自動重連 |
 
 ## 7. 待決事項
 - [ ] 800×480 DSI 螢幕在 CM4 載板上實機確認：插上即顯示、觸控方向正確、背光可調
