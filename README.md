@@ -51,7 +51,7 @@ flowchart LR
 | `docs/` | Plan, UI plan, history |
 
 ## Runtime
-- Modified Raspberry Pi OS Lite 64-bit (no desktop environment, use rpi-image-gen to customize build & pack image)
+- Official Raspberry Pi OS Lite 64-bit (trixie, no desktop environment); set up the development environment with [`setup-pi.sh`](02_Software_Riserbot/README.md#pi-development-environment). The production image and OTA will be integrated through [rpiota](https://github.com/minexo79/rpiota)
 - Packages: Qt 6 (qtbase, qtdeclarative), `avahi-daemon`; no Wayland compositor needed
 - Desktop agent: Qt 6 (C++), Windows 10/11 first
 

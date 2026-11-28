@@ -42,7 +42,8 @@ flowchart LR
 - Qt 以 `QT_QPA_PLATFORM=eglfs` 直接全螢幕輸出，觸控用 libinput，不需要桌面環境或 compositor
 - 套件：apt 安裝 Qt 6（qtbase 含 QtNetwork 的 `QLocalSocket`、qtdeclarative、Quick Controls、Qt Linguist 工具；UI 不再需要 qtwebsockets）、`fonts-noto-cjk`、`avahi-daemon`
 - `riserbot-frontend.service`、`riserbotd.service` 由 systemd 管理，當掉自動重啟
-- 開發映像：`02_Software_Riserbot/console/image/`（rpi-image-gen，Debian 13 trixie arm64 lite + 上述 apt 套件 + rsync/gdbserver/socat）；映像內不編譯，riserbotd／riserbot-frontend 在 PC 交叉編譯後以 rsync / ssh 部署。`console/image/build.sh` 產生映像
+- 開發環境：燒官方 Raspberry Pi OS Lite 64-bit（trixie）後，在 PC 執行 `02_Software_Riserbot/device/scripts/setup-pi.sh`，透過 ssh 安裝上述套件、編譯工具與 rsync/gdbserver/socat。riserbotd 在 PC 交叉編譯後以 rsync / ssh 部署；riserbot-frontend 將原始碼同步到 Pi 上建置
+- 正式映像與 OTA：之後由 [rpiota](https://github.com/minexo79/rpiota) 整合，本專案不自建映像
 
 ### 3.2 riserbotd
 | 模組 | 職責 |

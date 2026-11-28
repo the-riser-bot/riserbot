@@ -53,6 +53,8 @@
 | 2026-11-26 | 螢幕定為 800×480 DSI 觸控螢幕，插上 DSI 即可使用、不需額外設定；plan.md v0.9 刪除舊螢幕的 `config.txt` overlay、`cmdline.txt` 旋轉、觸控旋轉矩陣、GPIO 5V 供電說明，本表也刪除舊螢幕的選型紀錄。開發映像因此不需加 DSI overlay（取代 11-26 映像列的「DSI 螢幕 overlay 尚未加入」） | 僅改文件。**未驗證**：Pi 實機上插上即顯示、觸控方向、背光節點是否存在 |
 | 2026-11-26 | 網速改為進度條（首頁與 Pc 頁），刻度取最近 60 筆峰值、下限 1 MB/s。| 驗證：PC mock；CM4 未驗證。|
 | 2026-11-26 | 電源按鈕改為與 App 啟動相同的磚（`PowerTile.qml`）：首頁快速啟動為 3 個 App＋電源一列、應用頁放在格子最後、電腦頁的睡眠 / 重新啟動 / 關機與離線時的大「開機」鈕收進同一顆電源磚（與 3 個巨集排 2×2），電源選單補上「睡眠」。離線時只停用 App／巨集磚，停用樣式統一用 `Theme.stateDisabled`（`TileButton`）；應用頁 `GridView` 改為 `Flickable`＋`Grid` | PC mock（Windows、Qt 6.8.3 MSVC）：建置通過，首頁 / 電腦 / 應用頁 × 深淺 × 中英、離線、電源選單共 17 組截圖，log 無 QML 錯誤（抽看其中 7 張）。**未驗證**：實際點擊（開選單、開機、睡眠確認）、App 很多時電源磚需捲動、`check.sh` 完整矩陣、Pi 實機 |
+| 2026-11-27 | 正式映像與 OTA 之後由 [rpiota](https://github.com/minexo79/rpiota) 整合，本專案不再自建映像 | 尚未整合；本專案沒有 OTA 程式碼 |
+| 2026-11-27 | 刪除開發映像 `console/image/`，改用 `device/scripts/setup-pi.sh`（原 `device/frontend/scripts/setup-pi.sh`）：燒官方 Raspberry Pi OS Lite 64-bit 後透過 ssh 安裝套件、建立 `riserbot` 群組與目錄、設定 eglfs，執行時以英文印出進度；新增 `.gitattributes` 讓 `*.sh` 固定 LF。取代上方 11-26 的開發映像與 `setup-pi.sh` 紀錄 | PC（Windows Git Bash）：假 ssh 測試與 `bash -n` 通過。**未驗證**：實機執行、套件名稱在 Raspberry Pi OS trixie 是否齊全、重複執行、eglfs 啟動 |
 
 ## 下一步
 
