@@ -55,3 +55,10 @@ Thumbs.db
 
 # Claude Code local
 .claude/settings.local.json
+
+# KiCad local state
+*.kicad_prl
+*-backups/
+fp-info-cache
+_autosave-*
+__pycache__/

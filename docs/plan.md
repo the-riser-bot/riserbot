@@ -203,7 +203,7 @@ stateDiagram-v2
 - UI 保留最近 60 秒畫 sparkline；離線時顯示開機按鈕
 
 ### F6 擴充模組管理（USB 2.0）
-- 兩個模組槽：左側（slot 0）、右側（slot 1）；UI 的 `ModuleListModel` 固定兩列。協定已在 `module.schema.json` 草稿以 `slot`（0 = 左、1 = 右）定義
+- 模組數量不限（USB 可接多個）；每個模組由 module_mgr 給一個字串 `id`（例如 USB 埠路徑或序號），插著期間保持不變。UI 的 `ModuleListModel` 只列已連接的模組，協定在 `module.schema.json` 草稿以 `id` 定位
 - 模組 MCU：STM32C071（Cortex-M0+ 48 MHz、128 KB flash、24 KB RAM、免晶振 USB FS、內建 USB DFU bootloader）；開發期用 Nucleo-C071RB
 - udev 規則依 VID/PID 建立 `/dev/riserbot/module-N`
 - 協定：CDC-ACM，COBS + CRC16；訊息 `HELLO`、`GET`、`SET`、`EVENT`、`PING`
@@ -225,6 +225,9 @@ sequenceDiagram
     M->>MM: 拔除（udev remove）
     MM->>UI: module.detached
 ```
+
+#### 模組開發板 RiserBot-g0mod-dev（STM32G0B1RE，自製）
+已抽出成獨立專案 `RiserBot-g0mod-dev`（與本 repo 同層的目錄，自有 git），規格見該專案 `docs/spec.md`。模組 MCU 的決定（STM32C071）不因此改變。
 
 ### F7 語言設定（繁體中文 / English）
 - 設定值 `locale`：`zh_TW`（預設）或 `en`，存在 Pi 的 `config.json`；Pi 設定頁和桌面端都能切換，切換後立即生效、不需重開
