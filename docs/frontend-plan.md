@@ -21,12 +21,12 @@ cd 02_Software_Riserbot\device\frontend
 | `--lang zh_TW\|en` | 語言（預設 zh_TW） |
 | `--page 0-4` | 起始頁（0 主畫面、1 電腦、2 應用、3 模組、4 其他功能） |
 | `--screen weather\|calendar\|settings\|pomodoro` / `--section 0-5` | 啟動即開 App 畫面 / 搭配 settings 直接進分類 |
-| `--dialog 1\|2\|3\|4` | 開範例浮層（選擇、確認、快捷選單、模組韌體更新） |
+| `--dialog 1\|2\|3` | 開範例浮層（選擇、確認、快捷選單） |
 | `--theme dark\|light\|auto`、`--accent <色名>`、`--remind <分>` | 只影響這次執行 |
 | `--offline`、`--lan`、`--focus` | mock：PC 關機 + 斷網、插網路線、開始番茄鐘 |
 | `--fullscreen`、`--screenshot <png>` | 全螢幕；存圖後離開 |
 
-快捷鍵（mock）：`F11` 全螢幕、`Esc` 還原、`Ctrl+L` 語言、`Ctrl+O` PC 開 / 關機、`Ctrl+N` 斷網、`Ctrl+E` 插拔網路線、`Ctrl+M` 插拔左側模組、`Ctrl+Shift+M` 插拔右側模組、`Alt+Left` 返回上一層 App 畫面、`Ctrl+R` 觸發日曆提醒。
+快捷鍵（mock）：`F11` 全螢幕、`Esc` 還原、`Ctrl+L` 語言、`Ctrl+O` PC 開 / 關機、`Ctrl+N` 斷網、`Ctrl+E` 插拔網路線、`Ctrl+M` 新增一個模組、`Ctrl+Shift+M` 移除最後一個模組、`Alt+Left` 返回上一層 App 畫面、`Ctrl+R` 觸發日曆提醒。
 
 ## 2. 分層（MVVM）
 
@@ -54,7 +54,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 | 0 | 主畫面（預設） | 四窗：左上時間＋日期＋今日天氣的合併卡（`ClockWeatherCard`，時鐘字體與排版見設定 > 外觀；點進天氣畫面）、右上 PC 狀態（點進電腦頁）、左下番茄鐘（點進番茄鐘設定畫面）、右下快速啟動前 3 個 App 加一顆電源磚（一列 4 格；點卡片空白處進應用頁，電源磚開 PC 電源選單）。左欄窄、右欄寬（2:3） |
 | 1 | 電腦 | 狀態曲線；音量、亮度；巨集與電源磚排成兩欄（3 個巨集時為 2×2），電源磚開 PC 電源選單 |
 | 2 | 應用 | 快速啟動（只送 id，實際路徑在桌面端）；格子最後一格是電源磚 |
-| 3 | 模組 | 左、右兩個大按鈕對應兩個擴充模組槽，未插入則不可按；點入跳出變暗浮層（`ModuleDialog.qml`）進行韌體更新 |
+| 3 | 模組 | 左右分欄（寬度 2:3）：左邊列出已連接的模組，右邊顯示選中模組的詳情與韌體更新；沒有模組時右邊顯示提示 |
 | 4 | 其他功能 | 圖示格（排版同應用頁）：天氣、日曆、設定、番茄鐘設定；點格子開 App 畫面 |
 
 - **頂列**：左 = 時鐘 + 日期（電源選單由各頁的電源磚開啟）；右 = 同一個外框內的 Wi-Fi（或 LAN）與 PC 圖示（PC 在線時亮燈、開機中閃爍）。
@@ -69,7 +69,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
   - 「on-X」色彩角色在 Theme 叫 `inkX`：QML 把 `onX` 形式的屬性名當 signal handler，`Theme.onSurface` 會變黑色。
   - 9 個 accent × 深 / 淺的整組角色色由 `scripts/gen_palette.py`（material-color-utilities 的 Python 移植 `materialyoucolor`）離線產生 `qml/theme/Palette.js`，並檢查文字對比 ≥ 4.5:1；白、黑為灰階（白：深色近白、淺色中灰；黑：相反）。換 seed 或調色後重新執行腳本並提交產物。
   - 元件：`Rb*` 與 `Card`、`PageDots`、`DialogSurface` 都由 Theme 角色繪製；Qt Quick Controls 的 Material 樣式（`QQuickStyle::setStyle("Material")`）只提供按鈕 / 開關 / 滑桿的互動行為，外觀不用它內建的陰影層（CM4 效能）。立體感一律用 tonal 疊色，不用即時陰影、`MultiEffect`。
-  - 彈窗（`ConfirmDialog`、`PickerDialog`、`ModuleDialog`、`ReminderPopup`）與快捷選單維持「stage 內的覆蓋 Item」，不用 `Popup`：`Popup` 在視窗 overlay 層，不吃 stage 的縮放，非 800×480 面板會跑位。共用外觀在 `DialogSurface.qml`（scrim + 28 圓角表面 + 標題）。
+  - 彈窗（`ConfirmDialog`、`PickerDialog`、`ReminderPopup`）與快捷選單維持「stage 內的覆蓋 Item」，不用 `Popup`：`Popup` 在視窗 overlay 層，不吃 stage 的縮放，非 800×480 面板會跑位。共用外觀在 `DialogSurface.qml`（scrim + 28 圓角表面 + 標題）。
   - 卡片標題為卡片內文字（`Card.titleColor`），不再有彩色標籤；不使用 `Font.Medium` 等非標準字重（可變字型 Google Sans Flex 在 Qt 內渲染會出現重疊輪廓）。
 - 版面是 800×480（5:3）的 stage，依 `min(寬/800, 高/480)` 縮放置中；800×480 螢幕為 1:1。卡片與按鈕為 M3 圓角。
 
