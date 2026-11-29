@@ -290,7 +290,7 @@ sequenceDiagram
 ```
 
 ### F9 裝置端 Wi-Fi 設定
-詳細設計：[2026-11-27-wifi-settings-design.md](superpowers/specs/2026-11-27-wifi-settings-design.md)。尚未實作；其中 §9 的項目需先在 Pi 查證。
+詳細設計：[2026-11-27-wifi-settings-design.md](superpowers/specs/2026-11-27-wifi-settings-design.md)。PC 上已實作（假 nmcli 與 mock 驗證）；§9 的項目尚未在 Pi 查證，任一項不成立需回頭修改。
 
 - 在「設定 > 網路」（設定清單第一項）掃描、連接、忘記 Wi-Fi；支援開放網路與 WPA2／WPA3 個人網路，不支援隱藏網路、企業 802.1X、WEP、固定 IP、Wi-Fi 開關
 - 密碼用 UI 自製的螢幕鍵盤輸入

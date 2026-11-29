@@ -57,6 +57,7 @@
 | 2026-11-26 | 電源按鈕改為與 App 啟動相同的磚（`PowerTile.qml`）：首頁快速啟動為 3 個 App＋電源一列、應用頁放在格子最後、電腦頁的睡眠 / 重新啟動 / 關機與離線時的大「開機」鈕收進同一顆電源磚（與 3 個巨集排 2×2），電源選單補上「睡眠」。離線時只停用 App／巨集磚，停用樣式統一用 `Theme.stateDisabled`（`TileButton`）；應用頁 `GridView` 改為 `Flickable`＋`Grid` | PC mock（Windows、Qt 6.8.3 MSVC）：建置通過，首頁 / 電腦 / 應用頁 × 深淺 × 中英、離線、電源選單共 17 組截圖，log 無 QML 錯誤（抽看其中 7 張）。**未驗證**：實際點擊（開選單、開機、睡眠確認）、App 很多時電源磚需捲動、`check.sh` 完整矩陣、Pi 實機 |
 | 2026-11-27 | 正式映像與 OTA 之後由 [rpiota](https://github.com/minexo79/rpiota) 整合，本專案不再自建映像 | 尚未整合；本專案沒有 OTA 程式碼 |
 | 2026-11-27 | 刪除開發映像 `console/image/`，改用 `device/scripts/setup-pi.sh`（原 `device/frontend/scripts/setup-pi.sh`）：燒官方 Raspberry Pi OS Lite 64-bit 後透過 ssh 安裝套件、建立 `riserbot` 群組與目錄、設定 eglfs，執行時以英文印出進度；新增 `.gitattributes` 讓 `*.sh` 固定 LF。取代上方 11-26 的開發映像與 `setup-pi.sh` 紀錄 | PC（Windows Git Bash）：假 ssh 測試與 `bash -n` 通過。**未驗證**：實機執行、套件名稱在 Raspberry Pi OS trixie 是否齊全、重複執行、eglfs 啟動 |
+| 2026-11-29 | 實作裝置端 Wi-Fi 設定（F9）：`ipc.schema.json` 五個訊息、riserbotd `net_parse`／`net_ops`／`net`、`NetworkViewModel`／client／mock／fake、設定「網路」分類（第一項）、密碼畫面與螢幕鍵盤、`setup-pi.sh` 加 NetworkManager 套件與 polkit 規則。經貢獻者要求，先寫程式、後做設計 §9 的 Pi 查證。與設計不同處：`nmcli` 用 `LC_ALL=C.UTF-8`（C 語系印不出中文 SSID）；含控制字元的 SSID 不列出；開發參數是 `--dialog 4`（原訂 5）；鍵盤分層屬性名為 `keyLayer` | PC（WSL，Qt 6.8.3）：後端 ctest 4 項（假 nmcli）、前端 ctest 2 項、QML 測試、`check.sh -l` 131 組通過；以模擬點擊操作 mock 的密碼輸入／錯誤／右滑鎖定／忘記確認框，及 UI ↔ riserbotd ↔ 假 nmcli 的離線→連上→掃描。**未驗證**：任何真的 `nmcli`／NetworkManager／polkit、設計 §9 全部與 §10 Pi 項目、觸控打字、aarch64 實機執行；`setup-pi.sh` 未在實機跑；是否需要停用其他網路服務、是否需要解除 rfkill 要看 Pi 查證結果 |
 
 ## 下一步
 

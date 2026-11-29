@@ -20,8 +20,8 @@ cd 02_Software_Riserbot\device\frontend
 |---|---|
 | `--lang zh_TW\|en` | 語言（預設 zh_TW） |
 | `--page 0-4` | 起始頁（0 主畫面、1 電腦、2 應用、3 模組、4 其他功能） |
-| `--screen weather\|calendar\|settings\|pomodoro` / `--section 0-5` | 啟動即開 App 畫面 / 搭配 settings 直接進分類 |
-| `--dialog 1\|2\|3` | 開範例浮層（選擇、確認、快捷選單） |
+| `--screen weather\|calendar\|settings\|pomodoro` / `--section 0-7` | 啟動即開 App 畫面 / 搭配 settings 直接進分類 |
+| `--dialog 1\|2\|3\|4` | 開範例浮層（選擇、確認、快捷選單、Wi-Fi 密碼） |
 | `--theme dark\|light\|auto`、`--accent <色名>`、`--remind <分>` | 只影響這次執行 |
 | `--offline`、`--lan`、`--focus` | mock：PC 關機 + 斷網、插網路線、開始番茄鐘 |
 | `--fullscreen`、`--screenshot <png>` | 全螢幕；存圖後離開 |
@@ -63,7 +63,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
   - 內容約定：畫面內容元件可提供 `topInset`、`screenTitle`、`screenIcon`、`back()`（回傳 `true` = 已自行消化返回，例如設定子頁先退回清單）；`ScreenStack` 把 `topInset` 設為 `Theme.gap`。
   - 手勢優先：會自己處理水平拖曳的控制項設 `blocksSwipeBack: true`（目前只有 `RbSlider`），`ScreenStack` 以按下位置所在的項目及祖先判斷，命中就不當成返回。
   - 入口：其他功能頁的磚（`OthersPage.qml`）、首頁天氣卡 / 番茄鐘卡、狀態列 Wi-Fi 圖示（設定 > 系統）、日曆提醒的「開啟日曆」。彈窗層級高於畫面（畫面 z=50、狀態列 z=60、彈窗 90–110），所以設定裡的選擇 / 確認彈窗不會被蓋住。
-  - 設定分類順序：天氣、日曆與通知、電腦、外觀、系統、關於、授權（`--section 0-6`）；番茄鐘設定是獨立的畫面。外觀分類另有時鐘排版與字體（`appearance.clockLayout`、`appearance.clockFont`），含即時預覽。授權頁（`SettingsLicenses.qml`）依 `settings/LicenseData.js` 列出 GPL 系列軟體（Mongoose、Qt）、字型與圖示，點開顯示全文；全文打包進 qrc（`CMakeLists.txt` 的 `RB_LICENSE_FILES`，軟體授權在 `frontend/licenses/`，字型在 `fonts/licenses/`），由 `Settings.licenseText()` 讀取。新增套件或資源時在 `LicenseData.js` 加一筆並附授權全文。
+  - 設定分類順序：網路、天氣、日曆與通知、電腦、外觀、系統、關於、授權（`--section 0-7`）；網路分類（`SettingsNetwork.qml`，狀態列 Wi-Fi／LAN 圖示直接開啟）掃描、連接、忘記 Wi-Fi，密碼用 `WifiPasswordDialog.qml`（蓋滿 stage，開著時右滑不返回）與可重用的 `OnScreenKeyboard.qml`（按鍵資料在 `qml/KeyboardLayout.js`，測試 `tests/tst_keyboard.qml`）；mock 密碼 `00000000` 回密碼錯誤；番茄鐘設定是獨立的畫面。外觀分類另有時鐘排版與字體（`appearance.clockLayout`、`appearance.clockFont`），含即時預覽。授權頁（`SettingsLicenses.qml`）依 `settings/LicenseData.js` 列出 GPL 系列軟體（Mongoose、Qt）、字型與圖示，點開顯示全文；全文打包進 qrc（`CMakeLists.txt` 的 `RB_LICENSE_FILES`，軟體授權在 `frontend/licenses/`，字型在 `fonts/licenses/`），由 `Settings.licenseText()` 讀取。新增套件或資源時在 `LicenseData.js` 加一筆並附授權全文。
 - **日曆提醒**：行程在 `calendar.remind` 分鐘內開始時，蓋在目前頁面上的彈出視窗（略過 / 開啟日曆）。
 - **設計系統（Material 3）**：`qml/theme/Theme.qml` 是唯一來源——色彩角色（`primary`、`secondaryContainer`、`surface`、`surfaceContainer*`、`outline*`、`error` 與對應文字色 `ink*`）、形狀（`shapeXs…shapeFull` = 4 / 8 / 12 / 16 / 28 / 全圓）、字級（`labelS…headlineS`）、state layer（`statePressed` 10%、`stateDisabled` 38%）、動畫（`durShort` / `durMedium`、`easeStandard`）。
   - 「on-X」色彩角色在 Theme 叫 `inkX`：QML 把 `onX` 形式的屬性名當 signal handler，`Theme.onSurface` 會變黑色。
