@@ -19,6 +19,7 @@
 
 | 日期 | 決策 | 理由／取代關係 |
 |---|---|---|
+| 2026-12-01 | 系統設定畫面改左右分欄：左為 64px 分類圖示列，右為內容卡片；標題列顯示「設定 - 目前頁面名稱」；取代分類清單點入換頁。狀態列改比 `surface` 深的底色加 1px `outlineVariant` 分隔線。「關於」頁大字改 SVG logo（新增執行期套件 `qt6-svg-plugins`） | PC mock（WSL，Qt 6.8.3）：建置、ctest 2 項、`check.sh -l` 通過並抽看設定截圖。**未驗證**：實際點擊切換分類、授權全文推入與返回、右滑返回；Pi 實機（觸控、`qt6-svg-plugins`、logo 顯示）；打開設定會自動掃描一次 Wi-Fi，真 nmcli 上未驗證 |
 | 2026-11-23 | UI 與 riserbotd 改用本機 Unix domain socket（`/run/riserbot/frontend.sock`）+ NDJSON，取代 `ws /ws/ui`；Mongoose 只服務桌面端（`/ws/agent`、REST）並當 HTTPS client。僅更新文件：plan.md（v0.8：§2、§3.1–3.3、F6、F7、M1、§7）與 `shared/contracts/` 草稿，尚無程式碼，MockBackend 與 UI 不變 | 區網不再暴露 UI 通道、UI 不需 qtwebsockets；代價：多一個行程間的重連與快照流程。待確認：鎖定的 Mongoose 版本能否把外部 fd 併入 event loop；UI 設定 `system.backend` 仍存 `ws://…`，實作 `RiserbotClient` 時改；全部未在 Pi 實機驗證 |
 | 2026-11-23 | 桌面端由 C# Avalonia 改為 C++ / Qt 6 Quick（與 Pi UI 統一工具鏈、MVVM、`qsTr()`/`.ts`、CMake）；專案結構改為 `app`／`agent-core`／`platform`／`platform-{win,linux,macos}`。僅更新文件（plan.md §2、§4、F7、F8，README、AGENTS.md），尚無程式碼，`desktop/` 仍為空 | 統一開發；代價：LibreHardwareMonitorLib 是 .NET 函式庫無法使用，Windows 溫度讀取方案待決（plan.md §4）；Qt LGPL 散布義務待確認 |
 | 2026-11-23 | 電腦頁「靜音」按鈕改為切換：顯示「靜音／取消靜音」與對應圖示（`PcViewModel.muted` = 靜音旗標或音量為 0；拖動音量滑桿自動取消靜音；音量為 0 時按「取消靜音」恢復上次音量，預設 30）；音量圖示同樣跟隨 `muted`。僅 PC 編譯通過並截圖確認未靜音狀態顯示「Mute」；點擊切換、Pi 實機未驗證 | 靜音狀態為樂觀更新；協定尚無 muted 欄位，桌面端回報後以 `setLevels(..., muted)` 覆蓋，schema 待補；mock 不回報 muted，故不會被覆蓋 |
