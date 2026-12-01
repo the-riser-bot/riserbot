@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="00_Image/logo/riserbot-logo.svg" alt="RiserBot logo" width="320">
+</p>
+
 # RiserBot
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
