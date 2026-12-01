@@ -101,7 +101,7 @@ desktop/
 
 | 功能 | Windows | Linux | macOS |
 |---|---|---|---|
-| 音量 | Core Audio | `wpctl` / `pactl` | CoreAudio |
+| 音量、麥克風 | Core Audio | `wpctl` / `pactl` | CoreAudio |
 | 亮度 | DDC/CI（dxva2）、筆電 WMI | `ddcutil`、`/sys/class/backlight` | 內建螢幕；外接 DDC 有限 |
 | 快捷鍵 | SendInput | X11 XTest；Wayland 用 uinput | CGEvent（需「輔助使用」權限） |
 | 關機、睡眠 | `shutdown`、SetSuspendState | `systemctl` | `pmset` |
@@ -135,7 +135,7 @@ sequenceDiagram
 
 ### F2 電腦控制
 - 開機：Pi 發送 WoL（需要 PC 的 MAC 與廣播位址）
-- 關機／睡眠／重開機、音量、亮度、快捷鍵：桌面端執行；關機類動作要在 Pi 上二次確認；快捷鍵巨集定義在 Pi 的設定中
+- 關機／睡眠／重開機、音量、麥克風音量與靜音、亮度、快捷鍵：桌面端執行；關機類動作要在 Pi 上二次確認；快捷鍵巨集定義在 Pi 的設定中
 - 開機狀態：以桌面端連線與 heartbeat 判斷，離線時輔以 ICMP ping
 - WoL 前置條件：BIOS 與網卡開啟 WoL、Windows 關閉「快速啟動」、建議有線網路
 
