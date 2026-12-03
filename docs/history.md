@@ -12,7 +12,8 @@
 | 設定項 | 部分只存值、尚無效果 | 待 riserbotd 實作 |
 | 協定 `shared/contracts/` | `launcher` 已有；`ipc`、`pomodoro`、`pc`、`weather`、`calendar`、`module` 為草稿（UI ↔ riserbotd） | 草稿未經程式驗證；桌面端通道 `agent.schema.json` 待補 |
 | riserbotd（`device/backend`） | M1 後端部分完成：Mongoose 骨架、UI IPC（Unix socket + NDJSON、hello→快照→sync.done、單一連線取代舊連線）、config 模組、番茄鐘狀態機。天氣、日曆、WoL、模組、`/ws/agent`、REST、`network.status`、`pc.*` 尚未做 | 僅 WSL（x86-64 Linux）建置，單元測試與 IPC 整合測試通過（含 ASan/UBSan）；未在 Pi 實機驗證，未與真的 UI 連線（`RiserbotClient` 由另一位 agent 負責） |
-| 桌面端、模組韌體 | 目錄已建，尚無實作 | M2 起 |
+| 桌面端（`desktop/`） | 狀態回報第一版（2026-12-01）；控制功能未做 | 僅 Windows 對假伺服器驗證，riserbotd 端未實作 |
+| 模組韌體 | 目錄已建，尚無實作 | M6 |
 | 硬體 `03_Hardware_Riserbot/`、機構 `01_...` | 目錄已建；模組開發板已抽出成獨立專案 `RiserBot-g0mod-dev` | 以各自 README 為準；開發板歷史見下方 2026-11-27 與 2026-11-28 |
 
 ## 決策
@@ -57,6 +58,8 @@
 | 2026-11-26 | 電源按鈕改為與 App 啟動相同的磚（`PowerTile.qml`）：首頁快速啟動為 3 個 App＋電源一列、應用頁放在格子最後、電腦頁的睡眠 / 重新啟動 / 關機與離線時的大「開機」鈕收進同一顆電源磚（與 3 個巨集排 2×2），電源選單補上「睡眠」。離線時只停用 App／巨集磚，停用樣式統一用 `Theme.stateDisabled`（`TileButton`）；應用頁 `GridView` 改為 `Flickable`＋`Grid` | PC mock（Windows、Qt 6.8.3 MSVC）：建置通過，首頁 / 電腦 / 應用頁 × 深淺 × 中英、離線、電源選單共 17 組截圖，log 無 QML 錯誤（抽看其中 7 張）。**未驗證**：實際點擊（開選單、開機、睡眠確認）、App 很多時電源磚需捲動、`check.sh` 完整矩陣、Pi 實機 |
 | 2026-11-27 | 正式映像與 OTA 之後由 [rpiota](https://github.com/minexo79/rpiota) 整合，本專案不再自建映像 | 尚未整合；本專案沒有 OTA 程式碼 |
 | 2026-11-27 | 刪除開發映像 `console/image/`，改用 `device/scripts/setup-pi.sh`（原 `device/frontend/scripts/setup-pi.sh`）：燒官方 Raspberry Pi OS Lite 64-bit 後透過 ssh 安裝套件、建立 `riserbot` 群組與目錄、設定 eglfs，執行時以英文印出進度；新增 `.gitattributes` 讓 `*.sh` 固定 LF。取代上方 11-26 的開發映像與 `setup-pi.sh` 紀錄 | PC（Windows Git Bash）：假 ssh 測試與 `bash -n` 通過。**未驗證**：實機執行、套件名稱在 Raspberry Pi OS trixie 是否齊全、重複執行、eglfs 啟動 |
+| 2026-12-01 | 桌面端第一版（`desktop/`，Qt 6 Quick Material）：`agent.schema.json`（`ws /ws/agent`，預先共用 token）、連線與退避重連、Windows 狀態採集（CPU、GPU、RAM、磁碟、網速；溫度送 null）、繁中／英文、系統匣、單一實例、假伺服器。本次只做 PC 端，riserbotd 端交接給 WSL 實作（[backend-agent-channel.md](backend-agent-channel.md)）；6 位數配對、控制指令、`pc.history` 未做 | 僅 Windows 11 PC（Qt 6.8.3 MinGW）對假伺服器：建置無警告、`dev.ps1 -Test` 2/2、截圖確認；採樣值曾與 Windows 計數器比對（低 GPU 負載）。**未驗證**：真的 riserbotd 與 Pi UI（鏈路尚未打通）、跨機器區網與 mDNS、真實滑鼠操作系統匣、無系統匣的退回行為、pong 逾時、淺色主題、高 DPI、睡眠喚醒與長時間執行。限制：token 明文存 Windows 登錄檔、走未加密 ws；兩台電腦用同一 token 會輪流互踢 |
+| 2026-12-01 | 桌面端介面改版：版型比照前端設定畫面（標題列、左側導覽、內容卡），藍色配色跟隨系統深淺，字型引用 frontend 的 Google Sans Flex、中文系統 Noto Sans TC，圖示 Material Symbols；授權檔複製到執行檔旁 `licenses/` | Windows 11 PC 對假伺服器：建置無警告、測試 2/2、截圖確認（深色中英；淺色與 640×420 由審查時確認，其後的小修未重看）。**未驗證**：鍵盤焦點外框的實際外觀、高 DPI、真實滑鼠操作 |
 
 ## 下一步
 
