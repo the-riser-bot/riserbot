@@ -2,16 +2,16 @@
 
 精選決策與目前成果，不是完整 Git log。「現行契約」以 [plan.md](plan.md) 為準。
 
-## 目前成果（2026-11-23）
+## 目前成果（2026-12-09）
 
 | 範圍 | 狀態 | 驗證／限制 |
 |---|---|---|
-| 規劃 [plan.md](plan.md) v0.7 | 完成：F1–F8 規格、架構、里程碑 M0–M8 | 待決：800×480 DSI 螢幕實機確認（v0.9） |
-| Pi UI（`device/frontend`） | 七頁、浮層、設定、主題、繁中／英文、MockBackend 完成 | 僅 PC 截圖驗證；Pi 實機（觸控、效能）未驗證 |
+| 規劃 [plan.md](plan.md) v0.10 | 完成：F1–F9 規格、架構、里程碑 M0–M9 | 待決：800×480 DSI 螢幕在 CM4 載板上的實機確認 |
+| Pi UI（`device/frontend`） | 五個頂層頁（主畫面、電腦、應用、模組、其他功能）加 App 畫面（天氣、日曆、設定、番茄鐘設定、除錯記錄）、設定（含網路／Wi-Fi、授權）、主題、繁中／英文；`RiserbotClient`（`--backend socket`）與 MockBackend 並存；`deploy.sh`（Pi 上建置或 `--cross`）與 `setup-pi.sh` | 僅 PC（WSL）截圖與單元測試；Pi 實機（觸控、效能、交叉編譯、eglfs）未驗證 |
 | Material 3 外觀 | 色彩、元件、圖示、彈窗完成；背景拼貼已移除 | 僅 PC 截圖驗證；Pi 實機未驗證 |
 | 設定項 | 部分只存值、尚無效果 | 待 riserbotd 實作 |
-| 協定 `shared/contracts/` | `launcher` 已有；`ipc`、`pomodoro`、`pc`、`weather`、`calendar`、`module` 為草稿（UI ↔ riserbotd） | 草稿未經程式驗證；桌面端通道 `agent.schema.json` 待補 |
-| riserbotd（`device/backend`） | M1 後端部分完成：Mongoose 骨架、UI IPC（Unix socket + NDJSON、hello→快照→sync.done、單一連線取代舊連線）、config 模組、番茄鐘狀態機。天氣、日曆、WoL、模組、`/ws/agent`、REST、`network.status`、`pc.*` 尚未做 | 僅 WSL（x86-64 Linux）建置，單元測試與 IPC 整合測試通過（含 ASan/UBSan）；未在 Pi 實機驗證，未與真的 UI 連線（`RiserbotClient` 由另一位 agent 負責） |
+| 協定 `shared/contracts/` | `launcher` 已有；`ipc`（含 Wi-Fi 訊息）、`pomodoro`、`pc`（含 `pc.info`、麥克風、`cpuMHz`）、`weather`、`calendar`、`module` 為草稿（UI ↔ riserbotd） | UI 端 client 與 fake 依草稿實作並測過；`module.attached/detached` 尚未帶 `slot`；桌面端通道 `agent.schema.json` 待補 |
+| riserbotd（`device/backend`） | M1 後端部分完成：Mongoose 骨架、UI IPC（Unix socket + NDJSON、hello→快照→sync.done、單一連線取代舊連線）、config 模組、番茄鐘狀態機。另有 Wi-Fi 操作（`net_parse`／`net_ops`／`net`，經 `nmcli`）。天氣、日曆、WoL、模組、`/ws/agent`、REST、`network.status` 的轉送、`pc.*` 尚未做 | WSL（x86-64 Linux）建置，單元測試與 IPC 整合測試通過（含 ASan/UBSan）；UI ↔ riserbotd ↔ 假 nmcli 在 PC 上跑過；未在 Pi 實機驗證，真的 `nmcli` 未測 |
 | 桌面端、模組韌體 | 目錄已建，尚無實作 | M2 起 |
 | 硬體 `03_Hardware_Riserbot/`、機構 `01_...` | 目錄已建；模組開發板已抽出成獨立專案 `RiserBot-g0mod-dev` | 以各自 README 為準；開發板歷史見下方 2026-11-27 與 2026-11-28 |
 
@@ -73,13 +73,13 @@
 | 2026-11-29 | 實作裝置端 Wi-Fi 設定（F9）：`ipc.schema.json` 五個訊息、riserbotd `net_parse`／`net_ops`／`net`、`NetworkViewModel`／client／mock／fake、設定「網路」分類（第一項）、密碼畫面與螢幕鍵盤、`setup-pi.sh` 加 NetworkManager 套件與 polkit 規則。經貢獻者要求，先寫程式、後做設計 §9 的 Pi 查證。與設計不同處：`nmcli` 用 `LC_ALL=C.UTF-8`（C 語系印不出中文 SSID）；含控制字元的 SSID 不列出；開發參數是 `--dialog 4`（原訂 5）；鍵盤分層屬性名為 `keyLayer` | PC（WSL，Qt 6.8.3）：後端 ctest 4 項（假 nmcli）、前端 ctest 2 項、QML 測試、`check.sh -l` 131 組通過；以模擬點擊操作 mock 的密碼輸入／錯誤／右滑鎖定／忘記確認框，及 UI ↔ riserbotd ↔ 假 nmcli 的離線→連上→掃描。**未驗證**：任何真的 `nmcli`／NetworkManager／polkit、設計 §9 全部與 §10 Pi 項目、觸控打字、aarch64 實機執行；`setup-pi.sh` 未在實機跑；是否需要停用其他網路服務、是否需要解除 rfkill 要看 Pi 查證結果 |
 | 2026-12-04 | Pi UI `deploy.sh` 新增 `--cross`（預設仍在 Pi 原生建置）：PC 用 clang/lld 與 Pi 複製下來的 sysroot 交叉編譯（Ubuntu 的 aarch64 g++ 內建 glibc 2.39 標頭與 sysroot 的 2.41 衝突，編譯失敗，故改 clang），只 rsync 執行檔；新增 `frontend/scripts/sync-sysroot.sh` 與 `frontend/cmake/aarch64-linux.cmake`；host Qt 由 `RB_HOST_QT` 指定（預設 6.8.3，Pi 為 apt 6.8.2） | 僅 `bash -n` 語法檢查。**未驗證**：sysroot 同步、CMake 在 6.8.3 host + 6.8.2 target 下能否 configure、執行檔在 Pi 實際啟動、`--debug` 與 VS Code 連線；若 configure 因版本不符失敗，改裝 host Qt 6.8.2（aqtinstall） |
 | 2026-12-04 | 前後端腳本補齊「檔頭流程說明＋執行時印 `==> [n/N]` 步驟」：後端 `deploy.sh`、`setup-debug.sh`，前端 `dev.sh`、`check.sh`（分 6 階段，每張截圖印一行）、`shot.sh`、`gen_icons.py`、`gen_palette.py`，以及 `test_ipc.py` 檔頭流程；修正前端 `deploy.sh` 流程圖被截斷的一行。只加註解與輸出，邏輯不變 | PC（WSL）：`bash -n`、`py_compile` 通過；`dev.sh` 第 1 步輸出已看到。**未驗證**：此環境沒有 Qt，`check.sh`／`shot.sh`／`gen_*.py`（缺 materialyoucolor）／`test_ipc.py` 與後端 `deploy.sh` 都沒有實際跑完 |
-| 2026-12-04 | 移除 Pi UI 頂端狀態列（`Main.qml` 的 `topBar`、`Theme.statusBarH`、`homePage`、`settingsSectionNetwork`）：時鐘日期、Wi-Fi／LAN 與 PC 狀態圖示不再顯示，網路設定改由設定頁進入；`Theme.insetTop` 改為 `gap`（10px），頁面與 App 畫面貼齊頂端。取代 11-26 狀態列相關描述 | PC mock：見下方驗證結果。**未驗證**：Pi 實機；失去的功能（非首頁看時間、Wi-Fi 與 PC 狀態一眼可見、快捷進網路設定）尚無替代；`docs/superpowers/` 內舊設計文件仍提到狀態列（歷史紀錄，未改） |
+| 2026-12-04 | 移除 Pi UI 頂端狀態列（`Main.qml` 的 `topBar`、`Theme.statusBarH`、`homePage`、`settingsSectionNetwork`）：時鐘日期、Wi-Fi／LAN 與 PC 狀態圖示不再顯示，網路設定改由設定頁進入；`Theme.insetTop` 改為 `gap`（10px），頁面與 App 畫面貼齊頂端。取代 11-26 狀態列相關描述 | 驗證結果未記錄（原文指向的段落不存在；畫面與觸控見上方 12-04「Pi UI 精簡」列，同為未驗證）。**未驗證**：Pi 實機；失去的功能（非首頁看時間、Wi-Fi 與 PC 狀態一眼可見、快捷進網路設定）尚無替代；`docs/superpowers/` 內舊設計文件仍提到狀態列（歷史紀錄，未改） |
 | 2026-12-09 | 補齊待辦小項：zh_TW 補「除錯記錄」「%1 行」「清除」（`lupdate` 重新產生 .ts，行號大量更動）；fake-riserbotd 快照補 `pc.info` 與 `pc.stats.cpuMHz`（順序依 `ipc.schema.json`）；`launch.json.example` 加 `Pi: riserbot-frontend`。取代 12-04 各列的對應「待補」 | PC（WSL，Qt 6.8.3）：建置、ctest 2 項（含 `tst_fakeserver`）通過，.ts 無 unfinished。**未驗證**：畫面上的中文顯示、`Pi: riserbot-frontend` 的 F5 連線（Pi 實機）；.ts 另有 5 筆 obsolete 條目留著未清；授權頁翻譯經檢查本來就齊全，不需補 |
 
 ## 下一步
 
-M0 Pi 實機（螢幕、觸控、eglfs）→ M1 剩餘：UI 端 `RiserbotClient`（另一位 agent）、桌面端 `/api/config` REST（riserbotd 尚未提供）。
+1. M0：Pi 實機驗證（螢幕、觸控、eglfs、`setup-pi.sh`、`deploy.sh`／`--cross`、gdbserver），同時做 Wi-Fi 設計文件 §9 的 `nmcli`／polkit／rfkill 查證，並讓真的 UI 連真的 riserbotd。
+2. M1 剩餘：riserbotd 的 `/api/config` REST。
+3. M2 前：補 `agent.schema.json`，並決定 Windows 溫度讀取方案（plan.md §4）。
 
-riserbotd 目前「只存值、尚無效果」或未驗證：`system.brightness`／`nightDim`（背光尚未寫入）、`weather.*`、`calendar.*`、`pc.*`、`locale`（只存與廣播 `config.changed`，不重抓天氣）；番茄鐘「今日完成數」只在記憶體，重啟歸零（SQLite 統計未做）；番茄鐘提示音由 UI 負責；`config.json` 的 `weather.apiKey` 以明文存於權限 600 的檔案。
-
-版面重整（待設計文件確認）：主畫面（預設）／電腦狀態／應用程式／擴充模組／其他功能（天氣、日曆、設定、番茄鐘設定），點入為類 Android App 畫面（左上返回或左滑退出），左側導覽列改為點擊顯示。
+riserbotd 目前「只存值、尚無效果」或未驗證：`system.brightness`／`nightDim`（背光尚未寫入）、`weather.*`、`calendar.*`、`pc.*`、`locale`（只存與廣播 `config.changed`，不重抓天氣）；番茄鐘「今日完成數」只在記憶體，重啟歸零（SQLite 統計未做）；番茄鐘提示音由 UI 負責；`config.json` 的 `weather.apiKey` 以明文存於權限 600 的檔案。UI 端 `pc.*`、麥克風、`pc.info` 只在 mock／fake 有效。
