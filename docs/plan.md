@@ -50,7 +50,7 @@ flowchart LR
 |---|---|
 | http | REST（給桌面端）：`/api/config`（已實作）、`/api/status`、`/api/pair`（未做） |
 | ipc_frontend | 本機 Unix socket 伺服器：推送狀態給 UI、接收 UI 的操作（見下方 IPC） |
-| ws_agent | 桌面端 token 驗證、狀態轉成 `pc.*`、heartbeat（已實作）；配對、指令轉送未做 |
+| ws_agent | 桌面端 token 驗證、狀態轉成 `pc.*`、heartbeat、控制指令轉送與 `levels`／`launcher.catalog` 回報（已實作）；配對未做 |
 | weather | 定時呼叫 OpenWeather、快取結果 |
 | calendar | 刷新 token、同步行程、排程提醒 |
 | pomodoro | 狀態機、計時、統計（SQLite） |
@@ -135,7 +135,7 @@ sequenceDiagram
 
 ### F2 電腦控制
 - 開機：Pi 發送 WoL（需要 PC 的 MAC 與廣播位址）
-- 關機／睡眠／重開機、音量、麥克風音量與靜音、亮度、快捷鍵：桌面端執行；關機類動作要在 Pi 上二次確認；快捷鍵巨集定義在 Pi 的設定中
+- 關機／睡眠／重開機、音量、麥克風音量與靜音、亮度、快捷鍵：桌面端執行；關機類動作要在 Pi 上二次確認；快捷鍵巨集目前是 riserbotd 內建的表（`mute`＝音量靜音鍵、`screenshot`＝Win+Shift+S、`lock`＝鎖定），改成可在 Pi 設定中自訂尚未做。實作：UI 的 `pc.*` 經 riserbotd 檢查參數後轉成 `agent.schema.json` 的 `power`／`volume`／`brightness`／`mic`／`micMute`／`keys`／`app.launch` 送給桌面端；桌面端每秒回報 `levels`（有變才送），指令執行後立刻回報。亮度走 DDC/CI（外接螢幕），筆電內建螢幕尚未支援（會回報 0）
 - 開機狀態：以桌面端連線與 heartbeat 判斷，離線時輔以 ICMP ping
 - WoL 前置條件：BIOS 與網卡開啟 WoL、Windows 關閉「快速啟動」、建議有線網路
 
@@ -264,7 +264,7 @@ sequenceDiagram
 
 ### F8 快速開啟應用程式（計算機、Steam、Discord…）
 - Pi「Apps」頁一格一個應用程式，點一下就在 PC 上開啟；PC 關機時整頁停用並提示
-- **清單與真實路徑只存在桌面端**（`%APPDATA%/RiserBot/launcher.json`）：桌面端只把 `{id, name, icon}` 發布給 Pi，Pi 只回傳 `id`。Pi 被入侵也無法叫 PC 執行任意指令
+- **清單與真實路徑只存在桌面端**（`%APPDATA%/RiserBot/riserbot-desktop/launcher.json`，第一次執行會寫入範例；目前只能手動編輯 JSON，下面的設定頁、`.lnk`／URI 啟動、系統匣選單尚未做，現在只能啟動可執行檔）：桌面端只把 `{id, name, icon}` 發布給 Pi，Pi 只回傳 `id`。Pi 被入侵也無法叫 PC 執行任意指令
 - 桌面端「快速開啟」設定頁（Qt Quick）：
   - 預設範本：計算機、記事本、瀏覽器、Steam、Discord、Spotify…，依系統偵測是否已安裝，一鍵加入
   - 自訂：選檔案（`.exe` / `.lnk` / macOS `.app` / Linux `.desktop`）或輸入 URI（`steam://open/main`），可設引數、顯示名稱、圖示（從 `icons/` 挑，同 Pi 用的 SVG 名稱）
