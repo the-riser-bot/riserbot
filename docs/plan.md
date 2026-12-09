@@ -200,7 +200,7 @@ stateDiagram-v2
 
 ### F5 電腦狀態資訊
 - 桌面端每秒回報 CPU/GPU 負載與溫度、RAM 與磁碟（各回報已用與總量 GB；磁碟為所有磁碟加總）、網路速率
-- RAM、磁碟以「已用 / 總量」顯示，單位 GB；總量超過 128 GB 時兩者改用 TB（1 TB = 1024 GB）。UI 端欄位已在 `pc.schema.json` 草稿定義（`ramUsedGB`/`ramTotalGB`/`diskUsedGB`/`diskTotalGB`）；桌面端回報用的 schema 尚未建立
+- RAM、磁碟以「已用 / 總量」顯示，單位 GB；總量超過 128 GB 時兩者改用 TB（1 TB = 1024 GB）。UI 端欄位已在 `pc.schema.json` 草稿定義（`ramUsedGB`/`ramTotalGB`/`diskUsedGB`/`diskTotalGB`）；桌面端回報用的是 `agent.schema.json` 的 `status`
 - UI 保留最近 60 秒畫 sparkline；離線時顯示開機按鈕
 
 ### F6 擴充模組管理（USB 2.0）
@@ -347,7 +347,7 @@ flowchart LR
 
 已決：TLS 用 mbedTLS、模組 MCU 用 STM32C071、UI 與 riserbotd 用本機 Unix socket + NDJSON（2026-11-23）；螢幕 800×480 DSI（2026-11-26）。
 
-待補：桌面端通道（`/ws/agent`）的 schema 尚未建立，M2 前補 `agent.schema.json`。
+桌面端通道（`/ws/agent`）協定見 `shared/contracts/agent.schema.json`。目前以預先共用的 token（`agent.token`）驗證、監聽 8000 埠，§4 的配對碼尚未實作；riserbotd 端待實作（[backend-agent-channel.md](backend-agent-channel.md)）。
 
 ## 參考
 - Qt for Embedded Linux：https://doc.qt.io/qt-6/embedded-linux.html

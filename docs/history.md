@@ -10,9 +10,10 @@
 | Pi UI（`device/frontend`） | 五個頂層頁（主畫面、電腦、應用、模組、其他功能）加 App 畫面（天氣、日曆、設定、番茄鐘設定、除錯記錄）、設定（含網路／Wi-Fi、授權）、主題、繁中／英文；`RiserbotClient`（`--backend socket`）與 MockBackend 並存；`deploy.sh`（Pi 上建置或 `--cross`）與 `setup-pi.sh` | 僅 PC（WSL）截圖與單元測試；Pi 實機（觸控、效能、交叉編譯、eglfs）未驗證 |
 | Material 3 外觀 | 色彩、元件、圖示、彈窗完成；背景拼貼已移除 | 僅 PC 截圖驗證；Pi 實機未驗證 |
 | 設定項 | 部分只存值、尚無效果 | 待 riserbotd 實作 |
-| 協定 `shared/contracts/` | `launcher` 已有；`ipc`（含 Wi-Fi 訊息）、`pomodoro`、`pc`（含 `pc.info`、麥克風、`cpuMHz`）、`weather`、`calendar`、`module` 為草稿（UI ↔ riserbotd） | UI 端 client 與 fake 依草稿實作並測過；`module.attached/detached` 尚未帶 `slot`；桌面端通道 `agent.schema.json` 待補 |
+| 協定 `shared/contracts/` | `launcher` 已有；`ipc`（含 Wi-Fi 訊息）、`pomodoro`、`pc`（含 `pc.info`、麥克風、`cpuMHz`）、`weather`、`calendar`、`module` 為草稿（UI ↔ riserbotd） | UI 端 client 與 fake 依草稿實作並測過；`module.attached/detached` 尚未帶 `slot`；桌面端通道 `agent.schema.json` 已建立（desktop-agent 分支），riserbotd 端未實作 |
 | riserbotd（`device/backend`） | M1 後端部分完成：Mongoose 骨架、UI IPC（Unix socket + NDJSON、hello→快照→sync.done、單一連線取代舊連線）、config 模組、番茄鐘狀態機。另有 Wi-Fi 操作（`net_parse`／`net_ops`／`net`，經 `nmcli`）。天氣、日曆、WoL、模組、`/ws/agent`、REST、`network.status` 的轉送、`pc.*` 尚未做 | WSL（x86-64 Linux）建置，單元測試與 IPC 整合測試通過（含 ASan/UBSan）；UI ↔ riserbotd ↔ 假 nmcli 在 PC 上跑過；未在 Pi 實機驗證，真的 `nmcli` 未測 |
-| 桌面端、模組韌體 | 目錄已建，尚無實作 | M2 起 |
+| 桌面端（`desktop/`） | 狀態回報第一版（2026-12-01）；控制功能未做 | 僅 Windows 對假伺服器驗證，riserbotd 端未實作 |
+| 模組韌體 | 目錄已建，尚無實作 | M6 |
 | 硬體 `03_Hardware_Riserbot/`、機構 `01_...` | 目錄已建；模組開發板已抽出成獨立專案 `RiserBot-g0mod-dev` | 以各自 README 為準；開發板歷史見下方 2026-11-27 與 2026-11-28 |
 
 ## 決策
@@ -78,6 +79,8 @@
 | 2026-12-09 | 背光寫入：貢獻者確認實機節點 `/sys/class/backlight/0-0045`（`max_brightness`、`brightness` 皆 255）。riserbotd 新增 `backlight.{c,h}`：啟動時掃描第一個背光節點（不寫死名稱，`RISERBOT_BACKLIGHT` 可改目錄），`on_timer` 每秒把 `system.brightness`（0–100）換算寫入，原始值最小 1；`system.nightDim` 時段（`nightFrom`–`nightTo`，頭含尾不含，可跨午夜，Pi 本地時間）亮度減半（**減半是我訂的預設，plan.md 原本沒寫**）。新增 `device/system/udev/60-riserbot-backlight.rules` 讓 `riserbot` 群組可寫，`setup-pi.sh` 加第 9 步安裝（步驟數 8→9）。取代 plan.md「背光節點需實機確認」與 history「`system.brightness`／`nightDim` 背光尚未寫入」 | PC（WSL）：`test_backlight`（換算、夜間跨午夜、最小值、假 sysfs 目錄寫入與不重複寫）與其餘 ctest 共 5 項通過；riserbotd 對假背光目錄實跑，`config.set` 亮度 40 後寫入 102。**未驗證**：Pi 實機亮度真的改變、udev 規則生效（`ls -l` 看群組與 g+w）與 `setup-pi.sh` 第 9 步（只做 `bash -n`）、夜間時段切換、Pi 的時區是否正確（預設 UTC 會讓夜間時段差 8 小時）、設定頁滑桿與後端的實際連動 |
 | 2026-12-10 | 頁面換頁由上下滑改為左右滑：`LoopPages.qml` 改用水平 `DragHandler`（`yAxis` 停用）、頁面沿 x 排列，吸附與循環邏輯不變；`tst_looppages.qml` 拖曳方向改水平。指示點（`PageDots`）同日改為水平放底部（`Theme.dotsW`→`dotsH`，20px，頁面底部讓出）；各頁可用高度少 20px。取代 11-23／12-04 關於上下滑換頁的描述 | **未驗證**：QML 測試未跑（此環境只有 Qt5 的 `qmltestrunner`）、PC mock 與 Pi 實機觸控；首頁與電腦頁的水平滑桿（`RbSlider`）拖曳會不會被換頁手勢搶走，需實機確認，必要時改為只在滑桿外換頁；指示點在 800×480 與 1280×720 的版面、頁面少 20px 高度後是否擠壓未看過 |
 | 2026-12-09 | 補齊待辦小項：zh_TW 補「除錯記錄」「%1 行」「清除」（`lupdate` 重新產生 .ts，行號大量更動）；fake-riserbotd 快照補 `pc.info` 與 `pc.stats.cpuMHz`（順序依 `ipc.schema.json`）；`launch.json.example` 加 `Pi: riserbot-frontend`。取代 12-04 各列的對應「待補」 | PC（WSL，Qt 6.8.3）：建置、ctest 2 項（含 `tst_fakeserver`）通過，.ts 無 unfinished。**未驗證**：畫面上的中文顯示、`Pi: riserbot-frontend` 的 F5 連線（Pi 實機）；.ts 另有 5 筆 obsolete 條目留著未清；授權頁翻譯經檢查本來就齊全，不需補 |
+| 2026-12-01 | 桌面端第一版（`desktop/`，Qt 6 Quick Material）：`agent.schema.json`（`ws /ws/agent`，預先共用 token）、連線與退避重連、Windows 狀態採集（CPU、GPU、RAM、磁碟、網速；溫度送 null）、繁中／英文、系統匣、單一實例、假伺服器。本次只做 PC 端，riserbotd 端交接給 WSL 實作（[backend-agent-channel.md](backend-agent-channel.md)）；6 位數配對、控制指令、`pc.history` 未做 | 僅 Windows 11 PC（Qt 6.8.3 MinGW）對假伺服器：建置無警告、`dev.ps1 -Test` 2/2、截圖確認；採樣值曾與 Windows 計數器比對（低 GPU 負載）。**未驗證**：真的 riserbotd 與 Pi UI（鏈路尚未打通）、跨機器區網與 mDNS、真實滑鼠操作系統匣、無系統匣的退回行為、pong 逾時、淺色主題、高 DPI、睡眠喚醒與長時間執行。限制：token 明文存 Windows 登錄檔、走未加密 ws；兩台電腦用同一 token 會輪流互踢 |
+| 2026-12-01 | 桌面端介面改版：版型比照前端設定畫面（標題列、左側導覽、內容卡），藍色配色跟隨系統深淺，字型引用 frontend 的 Google Sans Flex、中文系統 Noto Sans TC，圖示 Material Symbols；授權檔複製到執行檔旁 `licenses/` | Windows 11 PC 對假伺服器：建置無警告、測試 2/2、截圖確認（深色中英；淺色與 640×420 由審查時確認，其後的小修未重看）。**未驗證**：鍵盤焦點外框的實際外觀、高 DPI、真實滑鼠操作 |
 
 ## 下一步
 
