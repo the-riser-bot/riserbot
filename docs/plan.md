@@ -76,7 +76,7 @@ flowchart LR
 ### 3.3 riserbot-frontend（MVVM）
 | 層 | 內容 |
 |---|---|
-| View | `HomePage`（時間、天氣、下一個行程、番茄鐘）、`PcPage`、`CalendarPage`、`ModulesPage`、`SettingsPage`；左側導覽列 + 上下滑動循環換頁（`LoopPages`） |
+| View | `HomePage`（時間、天氣、下一個行程、番茄鐘）、`PcPage`、`CalendarPage`、`ModulesPage`、`SettingsPage`；左側導覽列 + 左右滑動循環換頁（`LoopPages`） |
 | ViewModel | `WeatherViewModel`、`CalendarViewModel`、`PcViewModel`、`PomodoroViewModel`、`ModuleListModel`；`Q_PROPERTY` + `NOTIFY` 公開狀態，`Q_INVOKABLE` 提供指令，`QML_ELEMENT` / `QML_SINGLETON` 註冊 |
 | Model | `RiserbotClient`：`QLocalSocket` 連線、`readLine()` 逐行解析 NDJSON、自動重連，依訊息 `type` 分派給 ViewModel；ViewModel 的 `commandRequested(type, args)` 經它序列化後送出 （M1 已實作；PC 以 fake-riserbotd 驗證，Pi 實機未驗證）|
 

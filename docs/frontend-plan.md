@@ -58,7 +58,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 | 4 | 其他功能 | 圖示格（排版同應用頁）：天氣、日曆、設定、番茄鐘設定；點格子開 App 畫面 |
 
 - **頂列**：左 = 時鐘 + 日期（電源選單由各頁的電源磚開啟）；右 = 同一個外框內的 Wi-Fi（或 LAN）與 PC 圖示（PC 在線時亮燈、開機中閃爍）。
-- **指示點**：右緣垂直的頁面指示點（`PageDots.qml`，寬 `Theme.dotsW` 20px，目前頁為拉長的 pill），可點擊跳頁；上下滑換頁並循環（`LoopPages.qml`）。沒有導覽列。
+- **指示點**：底邊水平的頁面指示點（`PageDots.qml`，高 `Theme.dotsH` 20px，目前頁為拉長的 pill），可點擊跳頁；左右滑換頁並循環（`LoopPages.qml`）。沒有導覽列。
 - **App 畫面**（`ScreenStack.qml` + `AppScreen.qml`）：天氣、日曆、番茄鐘、系統設定是從右側滑入、蓋在頁面上的全螢幕畫面，上方有 52px 標題列（返回箭頭、圖示、標題）。返回箭頭或 `Alt+Left`（dev）退出一層；不做滑動返回（它會在觸控螢幕上搶走設定頁的垂直捲動），回到進來的那一頁。同一時間只有一個畫面。
   - 內容約定：畫面內容元件可提供 `topInset`、`screenTitle`、`screenIcon`、`back()`（回傳 `true` = 已自行消化返回，例如設定子頁先退回清單）；`ScreenStack` 把 `topInset` 設為 `Theme.gap`。
   - 除錯記錄（`DebugLogPage.qml`，「其他」頁的磚）：`DebugLog`（`src/DebugLog.*`，`main()` 啟動時 `install()` 攔截 Qt 訊息）收下所有 qDebug / qInfo / qWarning / qCritical 與 QML `console.log`，最多 500 行，依等級上色，捲到底時自動跟隨，可清除；終端機輸出不變。
@@ -78,7 +78,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 
 - **主題**（`qml/theme/Theme.qml`）：外觀 > 模式 暗 / 亮 / 自動（跟系統設定的夜間時段）；主題色 9 色 = 紅橙黃綠藍靛紫 + 白 + 黑，色票 `Theme.swatches`（name + preview），實際角色色來自 `Palette.js`（見上方設計系統）。
 - **字體**（`fonts/`，建置時複製到 exe 旁）：內文 Google Sans Flex（OFL 1.1，可變字型；中文 fallback 系統 Noto Sans TC，Pi 需 `apt install fonts-noto-cjk`）；全部文字（含數字）統一用此字型；圖示 Material Symbols Rounded（Apache 2.0，靜態子集 `MaterialSymbolsRounded.ttf`）。授權檔在 `fonts/licenses/`。首頁時鐘另有 5 種字體（`Theme.clockFonts`）：Google Sans Flex、TRS Million（LCD 點矩陣，像素點陣風，CC0，檔案 `TRSMillion-Regular.otf`）、Press Start 2P、Aldrich、Bungee，皆 OFL 1.1（TRS Million 是 CC0），授權檔在 `fonts/licenses/`。全部使用標準字重。
-- **全螢幕排版與換頁**：頁面填滿 800×480（右側讓出指示點 `Theme.dotsW`），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮。已移除頂端狀態列（時鐘日期、Wi-Fi／LAN、PC 狀態圖示），首頁的時鐘卡仍顯示時間，網路設定從「其他功能 > 設定 > 網路」進入、電腦頁從換頁進入。頁面由 `LoopPages.qml` 承載，上下滑動切頁並循環（最後一頁往下接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁）。`QuickMenu.qml`（PC 電源選單：開機 / 關機 / 重新啟動 / 睡眠 / 登出 / 鎖定；關機、重新啟動、睡眠、登出依「確認電源操作」先確認）由首頁、電腦頁與應用頁的電源磚（`PowerTile.qml`，即 `TileButton`；PC 離線時仍可按，用來開機）開啟，是置中的 M3 對話框，背景變暗（scrim 50%）。
+- **全螢幕排版與換頁**：頁面填滿 800×480（底部讓出指示點 `Theme.dotsH`），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮。已移除頂端狀態列（時鐘日期、Wi-Fi／LAN、PC 狀態圖示），首頁的時鐘卡仍顯示時間，網路設定從「其他功能 > 設定 > 網路」進入、電腦頁從換頁進入。頁面由 `LoopPages.qml` 承載，左右滑動切頁並循環（最後一頁往左滑接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁）。`QuickMenu.qml`（PC 電源選單：開機 / 關機 / 重新啟動 / 睡眠 / 登出 / 鎖定；關機、重新啟動、睡眠、登出依「確認電源操作」先確認）由首頁、電腦頁與應用頁的電源磚（`PowerTile.qml`，即 `TileButton`；PC 離線時仍可按，用來開機）開啟，是置中的 M3 對話框，背景變暗（scrim 50%）。
 - **圖示**：`Icon.qml` 只負責顯示，頁面寫 `name: "home"`；名稱對 Material Symbols 的對照在 `scripts/icons.json`，由 `scripts/gen_icons.py` 產生字型子集 `fonts/MaterialSymbolsRounded.ttf` 與字元表 `qml/components/IconGlyphs.js`。`wifi-0..3` 對應 `wifi_off` / `network_wifi_1_bar` / `network_wifi_2_bar` / `wifi`，`lan` 為有線。要加圖示：在 `icons.json` 加一行，重新下載來源字型（Apache 2.0，github.com/google/material-design-icons `variablefont/`，放 `build/_dl/`，不進版控）後執行腳本，提交產物。
 - **多語系**：QML 字串用英文 `qsTr()`；zh_TW 由 `i18n/riserbot_zh_TW.ts` → `.qm`（編進資源）。新增字串後 `lupdate qml -ts i18n/riserbot_zh_TW.ts`、補翻譯、重新建置。日期時間用 `QLocale`。
 
