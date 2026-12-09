@@ -56,7 +56,7 @@ riserbotd 收下桌面端的狀態，轉成 UI 已經看得懂的 `pc.connection
 - 新連線取代舊連線時不要讓 UI 閃一次離線。
 - UI 連上時的快照：`pc.connection`，在線時接最後一筆 `pc.stats`。順序放在 `pomodoro.state` 之前（見 ipc schema）。
 - 這次不送 `pc.levels`、`pc.macros`、`pc.history`（UI 目前沒有畫面使用 history）。
-- UI 送來的 `pc.*` 指令維持現狀（回 `bad_type`），之後的里程碑再做。
+- UI 送來的 `pc.*` 指令：M2 已實作轉送（見 `pc_ctl.h`）；`pc.wake` 仍回 `bad_type`（M3）。
 
 ### 設定 `agent.token`
 - 字串，空字串或 8–63 個可列印 ASCII 字元（`!`–`~`，不含空白）；其他值拒絕。預設空字串。機密：快照與 `config.changed` 都不輸出內容。
