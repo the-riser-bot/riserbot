@@ -264,11 +264,11 @@ sequenceDiagram
 
 ### F8 快速開啟應用程式（計算機、Steam、Discord…）
 - Pi「Apps」頁一格一個應用程式，點一下就在 PC 上開啟；PC 關機時整頁停用並提示
-- **清單與真實路徑只存在桌面端**（`%APPDATA%/RiserBot/riserbot-desktop/launcher.json`，第一次執行會寫入範例；目前只能手動編輯 JSON，下面的設定頁、`.lnk`／URI 啟動、系統匣選單尚未做，現在只能啟動可執行檔）：桌面端只把 `{id, name, icon}` 發布給 Pi，Pi 只回傳 `id`。Pi 被入侵也無法叫 PC 執行任意指令
+- **清單與真實路徑只存在桌面端**（`%APPDATA%/RiserBot/riserbot-desktop/launcher.json`，第一次執行會寫入範例；可在桌面端「快速啟動」頁編輯，也仍可手動改檔，外部修改會被偵測並重新發布。`.lnk`／URI 啟動與設定頁已實作但**尚未在 Windows 實機驗證**；系統匣選單尚未做）：桌面端只把 `{id, name, icon}` 發布給 Pi，Pi 只回傳 `id`。Pi 被入侵也無法叫 PC 執行任意指令
 - 桌面端「快速開啟」設定頁（Qt Quick）：
-  - 預設範本：計算機、記事本、瀏覽器、Steam、Discord、Spotify…，依系統偵測是否已安裝，一鍵加入
+  - 預設範本：計算機、記事本、Steam、Discord、Spotify（瀏覽器尚未做），依系統偵測（檔案、PATH 或 URI scheme 登錄）是否已安裝，一鍵加入
   - 自訂：選檔案（`.exe` / `.lnk` / macOS `.app` / Linux `.desktop`）或輸入 URI（`steam://open/main`），可設引數、顯示名稱、圖示（從 `icons/` 挑，同 Pi 用的 SVG 名稱）
-  - 拖曳排序、刪除；上限 24 個；變更後立即送出 `launcher.catalog`
+  - 上移／下移按鈕排序（不做拖曳）、刪除；上限 24 個；變更後立即寫檔並送出 `launcher.catalog`
   - 「立即測試」按鈕，讓使用者確認路徑正確
 - 桌面端系統匣選單也列出同一份清單，PC 前也能一鍵開啟（與 Pi 共用）
 - 啟動方式：Windows `ShellExecuteW`（支援 URI 與 `.lnk`）；Linux `gtk-launch` / `xdg-open`；macOS `open -a`。已在執行的程式由系統決定是否帶到前景
