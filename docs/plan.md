@@ -37,8 +37,8 @@ flowchart LR
 ## 3. Pi 端
 
 ### 3.1 執行環境
-- 螢幕：DSI 觸控螢幕，800×480 橫式；接上 DSI 即可使用，不需額外設定（不改 `config.txt`、`cmdline.txt`，也不設觸控旋轉）。尚未在實機驗證
-- 背光：`/sys/class/backlight/*/brightness`，riserbotd 提供亮度與夜間調暗設定；此螢幕是否有 backlight 節點與數值範圍需實機確認
+- 螢幕：DSI 觸控螢幕，800×480 橫式；接在 DSI0，需在 `/boot/firmware/config.txt` 加一行 `dtoverlay=vc4-kms-dsi-7inch,dsi0`（`setup-pi.sh` 會加）；不改 `cmdline.txt`，也不設觸控旋轉。M0 顯示與觸控已由貢獻者在實機確認（2026-12-09）
+- 背光：`/sys/class/backlight/*/brightness`（實機節點 `0-0045`，`max_brightness` 255）。riserbotd 啟動時掃描第一個節點，每秒把 `system.brightness`（0–100）換算後寫入，最小原始值 1（避免全黑救不回）；`system.nightDim` 開啟時，`nightFrom`–`nightTo`（含頭不含尾，可跨午夜）內亮度減半，用 Pi 的本地時間。`riserbot` 群組的寫入權限由 udev 規則（`device/system/udev/`）提供
 - Qt 以 `QT_QPA_PLATFORM=eglfs` 直接全螢幕輸出，觸控用 libinput，不需要桌面環境或 compositor
 - 套件：apt 安裝 Qt 6（qtbase 含 QtNetwork 的 `QLocalSocket`、qtdeclarative、Quick Controls、Qt Linguist 工具；UI 不再需要 qtwebsockets）、`fonts-noto-cjk`、`avahi-daemon`
 - `riserbot-frontend.service`、`riserbotd.service` 由 systemd 管理，當掉自動重啟
@@ -48,9 +48,9 @@ flowchart LR
 ### 3.2 riserbotd
 | 模組 | 職責 |
 |---|---|
-| http | REST（給桌面端）：`/api/config`、`/api/status`、`/api/pair` |
+| http | REST（給桌面端）：`/api/config`（已實作）、`/api/status`、`/api/pair`（未做） |
 | ipc_frontend | 本機 Unix socket 伺服器：推送狀態給 UI、接收 UI 的操作（見下方 IPC） |
-| ws_agent | 桌面端配對驗證、指令轉送、heartbeat |
+| ws_agent | 桌面端 token 驗證、狀態轉成 `pc.*`、heartbeat（已實作）；配對、指令轉送未做 |
 | weather | 定時呼叫 OpenWeather、快取結果 |
 | calendar | 刷新 token、同步行程、排程提醒 |
 | pomodoro | 狀態機、計時、統計（SQLite） |
@@ -76,7 +76,7 @@ flowchart LR
 ### 3.3 riserbot-frontend（MVVM）
 | 層 | 內容 |
 |---|---|
-| View | `HomePage`（時間、天氣、下一個行程、番茄鐘）、`PcPage`、`CalendarPage`、`ModulesPage`、`SettingsPage`；左側導覽列 + 上下滑動循環換頁（`LoopPages`） |
+| View | `HomePage`（時間、天氣、下一個行程、番茄鐘）、`PcPage`、`CalendarPage`、`ModulesPage`、`SettingsPage`；左側導覽列 + 左右滑動循環換頁（`LoopPages`） |
 | ViewModel | `WeatherViewModel`、`CalendarViewModel`、`PcViewModel`、`PomodoroViewModel`、`ModuleListModel`；`Q_PROPERTY` + `NOTIFY` 公開狀態，`Q_INVOKABLE` 提供指令，`QML_ELEMENT` / `QML_SINGLETON` 註冊 |
 | Model | `RiserbotClient`：`QLocalSocket` 連線、`readLine()` 逐行解析 NDJSON、自動重連，依訊息 `type` 分派給 ViewModel；ViewModel 的 `commandRequested(type, args)` 經它序列化後送出 （M1 已實作；PC 以 fake-riserbotd 驗證，Pi 實機未驗證）|
 
@@ -101,7 +101,7 @@ desktop/
 
 | 功能 | Windows | Linux | macOS |
 |---|---|---|---|
-| 音量 | Core Audio | `wpctl` / `pactl` | CoreAudio |
+| 音量、麥克風 | Core Audio | `wpctl` / `pactl` | CoreAudio |
 | 亮度 | DDC/CI（dxva2）、筆電 WMI | `ddcutil`、`/sys/class/backlight` | 內建螢幕；外接 DDC 有限 |
 | 快捷鍵 | SendInput | X11 XTest；Wayland 用 uinput | CGEvent（需「輔助使用」權限） |
 | 關機、睡眠 | `shutdown`、SetSuspendState | `systemctl` | `pmset` |
@@ -135,7 +135,7 @@ sequenceDiagram
 
 ### F2 電腦控制
 - 開機：Pi 發送 WoL（需要 PC 的 MAC 與廣播位址）
-- 關機／睡眠／重開機、音量、亮度、快捷鍵：桌面端執行；關機類動作要在 Pi 上二次確認；快捷鍵巨集定義在 Pi 的設定中
+- 關機／睡眠／重開機、音量、麥克風音量與靜音、亮度、快捷鍵：桌面端執行；關機類動作要在 Pi 上二次確認；快捷鍵巨集定義在 Pi 的設定中
 - 開機狀態：以桌面端連線與 heartbeat 判斷，離線時輔以 ICMP ping
 - WoL 前置條件：BIOS 與網卡開啟 WoL、Windows 關閉「快速啟動」、建議有線網路
 
@@ -200,7 +200,7 @@ stateDiagram-v2
 
 ### F5 電腦狀態資訊
 - 桌面端每秒回報 CPU/GPU 負載與溫度、RAM 與磁碟（各回報已用與總量 GB；磁碟為所有磁碟加總）、網路速率
-- RAM、磁碟以「已用 / 總量」顯示，單位 GB；總量超過 128 GB 時兩者改用 TB（1 TB = 1024 GB）。UI 端欄位已在 `pc.schema.json` 草稿定義（`ramUsedGB`/`ramTotalGB`/`diskUsedGB`/`diskTotalGB`）；桌面端回報用的 schema 尚未建立
+- RAM、磁碟以「已用 / 總量」顯示，單位 GB；總量超過 128 GB 時兩者改用 TB（1 TB = 1024 GB）。UI 端欄位已在 `pc.schema.json` 草稿定義（`ramUsedGB`/`ramTotalGB`/`diskUsedGB`/`diskTotalGB`）；桌面端回報用的是 `agent.schema.json` 的 `status`
 - UI 保留最近 60 秒畫 sparkline；離線時顯示開機按鈕
 
 ### F6 擴充模組管理（USB 2.0）
@@ -343,11 +343,11 @@ flowchart LR
 | M9 | Pi 上可掃描、連接開放與加密網路、顯示密碼錯誤、忘記網路，重開機自動重連 |
 
 ## 7. 待決事項
-- [ ] 800×480 DSI 螢幕在 CM4 載板上實機確認：插上即顯示、觸控方向正確、背光可調
+- [ ] 800×480 DSI 螢幕：顯示與觸控已在實機確認（需 `dtoverlay=vc4-kms-dsi-7inch,dsi0`）；背光節點 `0-0045` 已確認（max 255）
 
 已決：TLS 用 mbedTLS、模組 MCU 用 STM32C071、UI 與 riserbotd 用本機 Unix socket + NDJSON（2026-11-23）；螢幕 800×480 DSI（2026-11-26）。
 
-待補：桌面端通道（`/ws/agent`）的 schema 尚未建立，M2 前補 `agent.schema.json`。
+桌面端通道（`/ws/agent`）協定見 `shared/contracts/agent.schema.json`。目前以預先共用的 token（`agent.token`）驗證、監聽 8000 埠，§4 的配對碼尚未實作；riserbotd 端已實作（2026-12-10，預設 `http://0.0.0.0:8000`，`RISERBOT_AGENT_URL` 可改；細節與驗證見 [backend-agent-channel.md](backend-agent-channel.md)）。REST 目前只有 `GET／POST /api/config`，以 `Authorization: Bearer <agent.token>` 驗證，且不允許經 REST 改 `agent.token`；`/api/status`、`/api/pair` 未做。通道未加密，只適合可信區網。
 
 ## 參考
 - Qt for Embedded Linux：https://doc.qt.io/qt-6/embedded-linux.html
