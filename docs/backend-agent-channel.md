@@ -1,6 +1,6 @@
 # 後端交接：riserbotd 的桌面端通道（`/ws/agent`）
 
-狀態：**待實作**（在 WSL 進行）｜2026-12-01
+狀態：**已實作**（2026-12-10，`src/pc.{h,c}`、`ws_agent.{h,c}`、`rest_api.{h,c}`，測試 `test_pc.c`、`test_config.c`、`test_agent.py`）；以下為當初的交接內容，行為以程式與 schema 為準。與交接不同處：同一個埠另提供 `GET／POST /api/config`（M1）
 
 本文可單獨交給後端實作者。桌面端（`02_Software_Riserbot/desktop/`）已照同一份協定實作，目前只對它自己的假伺服器驗證過。
 

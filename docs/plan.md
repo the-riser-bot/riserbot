@@ -48,9 +48,9 @@ flowchart LR
 ### 3.2 riserbotd
 | 模組 | 職責 |
 |---|---|
-| http | REST（給桌面端）：`/api/config`、`/api/status`、`/api/pair` |
+| http | REST（給桌面端）：`/api/config`（已實作）、`/api/status`、`/api/pair`（未做） |
 | ipc_frontend | 本機 Unix socket 伺服器：推送狀態給 UI、接收 UI 的操作（見下方 IPC） |
-| ws_agent | 桌面端配對驗證、指令轉送、heartbeat |
+| ws_agent | 桌面端 token 驗證、狀態轉成 `pc.*`、heartbeat（已實作）；配對、指令轉送未做 |
 | weather | 定時呼叫 OpenWeather、快取結果 |
 | calendar | 刷新 token、同步行程、排程提醒 |
 | pomodoro | 狀態機、計時、統計（SQLite） |
@@ -347,7 +347,7 @@ flowchart LR
 
 已決：TLS 用 mbedTLS、模組 MCU 用 STM32C071、UI 與 riserbotd 用本機 Unix socket + NDJSON（2026-11-23）；螢幕 800×480 DSI（2026-11-26）。
 
-桌面端通道（`/ws/agent`）協定見 `shared/contracts/agent.schema.json`。目前以預先共用的 token（`agent.token`）驗證、監聽 8000 埠，§4 的配對碼尚未實作；riserbotd 端待實作（[backend-agent-channel.md](backend-agent-channel.md)）。
+桌面端通道（`/ws/agent`）協定見 `shared/contracts/agent.schema.json`。目前以預先共用的 token（`agent.token`）驗證、監聽 8000 埠，§4 的配對碼尚未實作；riserbotd 端已實作（2026-12-10，預設 `http://0.0.0.0:8000`，`RISERBOT_AGENT_URL` 可改；細節與驗證見 [backend-agent-channel.md](backend-agent-channel.md)）。REST 目前只有 `GET／POST /api/config`，以 `Authorization: Bearer <agent.token>` 驗證，且不允許經 REST 改 `agent.token`；`/api/status`、`/api/pair` 未做。通道未加密，只適合可信區網。
 
 ## 參考
 - Qt for Embedded Linux：https://doc.qt.io/qt-6/embedded-linux.html
