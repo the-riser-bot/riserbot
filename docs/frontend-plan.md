@@ -103,7 +103,7 @@ device/frontend/
 | 首頁時鐘（5 字體，只有橫排，`ClockWeatherCard`）、設定 > 外觀 > 時鐘 | 完成（PC mock 以 `scripts/check.sh` 截圖矩陣驗證；Pi 實機未驗證） |
 | 設定項「只存值、尚無實際效果」 | `weather.interval`、`calendar.sound / sync / google / outlook`、`pomodoro.sound`、`system.brightness / nightDim`、`pc.wakeRetries / wakeTimeout` 等，等 riserbotd 實作後才有作用 |
 | 登出 / 鎖定 | 只送指令（`pc.logout`、`pc.lock`），等桌面端實作 |
-| Pi 實機（800×480 DSI 螢幕、觸控、效能） | 未驗證，M0 |
+| Pi 實機（800×480 DSI 螢幕、觸控） | 顯示與觸控已由貢獻者確認（需 `dtoverlay=vc4-kms-dsi-7inch,dsi0`）；效能、背光未驗證 |
 | `RiserbotClient`（QLocalSocket）取代 MockBackend | 已實作（PC） |
 | 交叉編譯 aarch64、systemd service | M0 / M1 |
 

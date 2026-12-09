@@ -6,7 +6,7 @@
 
 | 範圍 | 狀態 | 驗證／限制 |
 |---|---|---|
-| 規劃 [plan.md](plan.md) v0.10 | 完成：F1–F9 規格、架構、里程碑 M0–M9 | 待決：800×480 DSI 螢幕在 CM4 載板上的實機確認 |
+| 規劃 [plan.md](plan.md) v0.10 | 完成：F1–F9 規格、架構、里程碑 M0–M9 | 待決：背光節點與亮度可調（螢幕顯示與觸控已在實機確認） |
 | Pi UI（`device/frontend`） | 五個頂層頁（主畫面、電腦、應用、模組、其他功能）加 App 畫面（天氣、日曆、設定、番茄鐘設定、除錯記錄）、設定（含網路／Wi-Fi、授權）、主題、繁中／英文；`RiserbotClient`（`--backend socket`）與 MockBackend 並存；`deploy.sh`（Pi 上建置或 `--cross`）與 `setup-pi.sh` | 僅 PC（WSL）截圖與單元測試；Pi 實機（觸控、效能、交叉編譯、eglfs）未驗證 |
 | Material 3 外觀 | 色彩、元件、圖示、彈窗完成；背景拼貼已移除 | 僅 PC 截圖驗證；Pi 實機未驗證 |
 | 設定項 | 部分只存值、尚無效果 | 待 riserbotd 實作 |
@@ -74,6 +74,7 @@
 | 2026-12-04 | Pi UI `deploy.sh` 新增 `--cross`（預設仍在 Pi 原生建置）：PC 用 clang/lld 與 Pi 複製下來的 sysroot 交叉編譯（Ubuntu 的 aarch64 g++ 內建 glibc 2.39 標頭與 sysroot 的 2.41 衝突，編譯失敗，故改 clang），只 rsync 執行檔；新增 `frontend/scripts/sync-sysroot.sh` 與 `frontend/cmake/aarch64-linux.cmake`；host Qt 由 `RB_HOST_QT` 指定（預設 6.8.3，Pi 為 apt 6.8.2） | 僅 `bash -n` 語法檢查。**未驗證**：sysroot 同步、CMake 在 6.8.3 host + 6.8.2 target 下能否 configure、執行檔在 Pi 實際啟動、`--debug` 與 VS Code 連線；若 configure 因版本不符失敗，改裝 host Qt 6.8.2（aqtinstall） |
 | 2026-12-04 | 前後端腳本補齊「檔頭流程說明＋執行時印 `==> [n/N]` 步驟」：後端 `deploy.sh`、`setup-debug.sh`，前端 `dev.sh`、`check.sh`（分 6 階段，每張截圖印一行）、`shot.sh`、`gen_icons.py`、`gen_palette.py`，以及 `test_ipc.py` 檔頭流程；修正前端 `deploy.sh` 流程圖被截斷的一行。只加註解與輸出，邏輯不變 | PC（WSL）：`bash -n`、`py_compile` 通過；`dev.sh` 第 1 步輸出已看到。**未驗證**：此環境沒有 Qt，`check.sh`／`shot.sh`／`gen_*.py`（缺 materialyoucolor）／`test_ipc.py` 與後端 `deploy.sh` 都沒有實際跑完 |
 | 2026-12-04 | 移除 Pi UI 頂端狀態列（`Main.qml` 的 `topBar`、`Theme.statusBarH`、`homePage`、`settingsSectionNetwork`）：時鐘日期、Wi-Fi／LAN 與 PC 狀態圖示不再顯示，網路設定改由設定頁進入；`Theme.insetTop` 改為 `gap`（10px），頁面與 App 畫面貼齊頂端。取代 11-26 狀態列相關描述 | 驗證結果未記錄（原文指向的段落不存在；畫面與觸控見上方 12-04「Pi UI 精簡」列，同為未驗證）。**未驗證**：Pi 實機；失去的功能（非首頁看時間、Wi-Fi 與 PC 狀態一眼可見、快捷進網路設定）尚無替代；`docs/superpowers/` 內舊設計文件仍提到狀態列（歷史紀錄，未改） |
+| 2026-12-09 | M0 實機：貢獻者驗證 800×480 DSI 螢幕顯示與觸控可用，但需在 `/boot/firmware/config.txt` 加 `dtoverlay=vc4-kms-dsi-7inch,dsi0`。**取代 11-26「插上即用、不需額外設定」的決定**：plan.md §3.1、§7 與 frontend-plan.md 已改；`setup-pi.sh` 新增第 8 步冪等加入這行（步驟數 7→8） | 螢幕顯示與觸控：Pi 實機（貢獻者回報，未記錄觸控方向與 eglfs 細節）。**未驗證**：`setup-pi.sh` 第 8 步（只做 `bash -n`；`/boot/firmware/config.txt` 路徑以 trixie 為準、重複執行不重複加）、背光節點與亮度調整、其他 DSI 螢幕型號 |
 | 2026-12-09 | 補齊待辦小項：zh_TW 補「除錯記錄」「%1 行」「清除」（`lupdate` 重新產生 .ts，行號大量更動）；fake-riserbotd 快照補 `pc.info` 與 `pc.stats.cpuMHz`（順序依 `ipc.schema.json`）；`launch.json.example` 加 `Pi: riserbot-frontend`。取代 12-04 各列的對應「待補」 | PC（WSL，Qt 6.8.3）：建置、ctest 2 項（含 `tst_fakeserver`）通過，.ts 無 unfinished。**未驗證**：畫面上的中文顯示、`Pi: riserbot-frontend` 的 F5 連線（Pi 實機）；.ts 另有 5 筆 obsolete 條目留著未清；授權頁翻譯經檢查本來就齊全，不需補 |
 
 ## 下一步
