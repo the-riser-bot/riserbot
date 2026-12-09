@@ -6,7 +6,7 @@
 
 | 範圍 | 狀態 | 驗證／限制 |
 |---|---|---|
-| 規劃 [plan.md](plan.md) v0.10 | 完成：F1–F9 規格、架構、里程碑 M0–M9 | 待決：背光節點與亮度可調（螢幕顯示與觸控已在實機確認） |
+| 規劃 [plan.md](plan.md) v0.10 | 完成：F1–F9 規格、架構、里程碑 M0–M9 | 待決：背光寫入在實機的效果（螢幕顯示、觸控與背光節點已在實機確認） |
 | Pi UI（`device/frontend`） | 五個頂層頁（主畫面、電腦、應用、模組、其他功能）加 App 畫面（天氣、日曆、設定、番茄鐘設定、除錯記錄）、設定（含網路／Wi-Fi、授權）、主題、繁中／英文；`RiserbotClient`（`--backend socket`）與 MockBackend 並存；`deploy.sh`（Pi 上建置或 `--cross`）與 `setup-pi.sh` | 僅 PC（WSL）截圖與單元測試；Pi 實機（觸控、效能、交叉編譯、eglfs）未驗證 |
 | Material 3 外觀 | 色彩、元件、圖示、彈窗完成；背景拼貼已移除 | 僅 PC 截圖驗證；Pi 實機未驗證 |
 | 設定項 | 部分只存值、尚無效果 | 待 riserbotd 實作 |
@@ -75,6 +75,7 @@
 | 2026-12-04 | 前後端腳本補齊「檔頭流程說明＋執行時印 `==> [n/N]` 步驟」：後端 `deploy.sh`、`setup-debug.sh`，前端 `dev.sh`、`check.sh`（分 6 階段，每張截圖印一行）、`shot.sh`、`gen_icons.py`、`gen_palette.py`，以及 `test_ipc.py` 檔頭流程；修正前端 `deploy.sh` 流程圖被截斷的一行。只加註解與輸出，邏輯不變 | PC（WSL）：`bash -n`、`py_compile` 通過；`dev.sh` 第 1 步輸出已看到。**未驗證**：此環境沒有 Qt，`check.sh`／`shot.sh`／`gen_*.py`（缺 materialyoucolor）／`test_ipc.py` 與後端 `deploy.sh` 都沒有實際跑完 |
 | 2026-12-04 | 移除 Pi UI 頂端狀態列（`Main.qml` 的 `topBar`、`Theme.statusBarH`、`homePage`、`settingsSectionNetwork`）：時鐘日期、Wi-Fi／LAN 與 PC 狀態圖示不再顯示，網路設定改由設定頁進入；`Theme.insetTop` 改為 `gap`（10px），頁面與 App 畫面貼齊頂端。取代 11-26 狀態列相關描述 | 驗證結果未記錄（原文指向的段落不存在；畫面與觸控見上方 12-04「Pi UI 精簡」列，同為未驗證）。**未驗證**：Pi 實機；失去的功能（非首頁看時間、Wi-Fi 與 PC 狀態一眼可見、快捷進網路設定）尚無替代；`docs/superpowers/` 內舊設計文件仍提到狀態列（歷史紀錄，未改） |
 | 2026-12-09 | M0 實機：貢獻者驗證 800×480 DSI 螢幕顯示與觸控可用，但需在 `/boot/firmware/config.txt` 加 `dtoverlay=vc4-kms-dsi-7inch,dsi0`。**取代 11-26「插上即用、不需額外設定」的決定**：plan.md §3.1、§7 與 frontend-plan.md 已改；`setup-pi.sh` 新增第 8 步冪等加入這行（步驟數 7→8） | 螢幕顯示與觸控：Pi 實機（貢獻者回報，未記錄觸控方向與 eglfs 細節）。**未驗證**：`setup-pi.sh` 第 8 步（只做 `bash -n`；`/boot/firmware/config.txt` 路徑以 trixie 為準、重複執行不重複加）、背光節點與亮度調整、其他 DSI 螢幕型號 |
+| 2026-12-09 | 背光寫入：貢獻者確認實機節點 `/sys/class/backlight/0-0045`（`max_brightness`、`brightness` 皆 255）。riserbotd 新增 `backlight.{c,h}`：啟動時掃描第一個背光節點（不寫死名稱，`RISERBOT_BACKLIGHT` 可改目錄），`on_timer` 每秒把 `system.brightness`（0–100）換算寫入，原始值最小 1；`system.nightDim` 時段（`nightFrom`–`nightTo`，頭含尾不含，可跨午夜，Pi 本地時間）亮度減半（**減半是我訂的預設，plan.md 原本沒寫**）。新增 `device/system/udev/60-riserbot-backlight.rules` 讓 `riserbot` 群組可寫，`setup-pi.sh` 加第 9 步安裝（步驟數 8→9）。取代 plan.md「背光節點需實機確認」與 history「`system.brightness`／`nightDim` 背光尚未寫入」 | PC（WSL）：`test_backlight`（換算、夜間跨午夜、最小值、假 sysfs 目錄寫入與不重複寫）與其餘 ctest 共 5 項通過；riserbotd 對假背光目錄實跑，`config.set` 亮度 40 後寫入 102。**未驗證**：Pi 實機亮度真的改變、udev 規則生效（`ls -l` 看群組與 g+w）與 `setup-pi.sh` 第 9 步（只做 `bash -n`）、夜間時段切換、Pi 的時區是否正確（預設 UTC 會讓夜間時段差 8 小時）、設定頁滑桿與後端的實際連動 |
 | 2026-12-09 | 補齊待辦小項：zh_TW 補「除錯記錄」「%1 行」「清除」（`lupdate` 重新產生 .ts，行號大量更動）；fake-riserbotd 快照補 `pc.info` 與 `pc.stats.cpuMHz`（順序依 `ipc.schema.json`）；`launch.json.example` 加 `Pi: riserbot-frontend`。取代 12-04 各列的對應「待補」 | PC（WSL，Qt 6.8.3）：建置、ctest 2 項（含 `tst_fakeserver`）通過，.ts 無 unfinished。**未驗證**：畫面上的中文顯示、`Pi: riserbot-frontend` 的 F5 連線（Pi 實機）；.ts 另有 5 筆 obsolete 條目留著未清；授權頁翻譯經檢查本來就齊全，不需補 |
 
 ## 下一步
@@ -83,4 +84,4 @@
 2. M1 剩餘：riserbotd 的 `/api/config` REST。
 3. M2 前：補 `agent.schema.json`，並決定 Windows 溫度讀取方案（plan.md §4）。
 
-riserbotd 目前「只存值、尚無效果」或未驗證：`system.brightness`／`nightDim`（背光尚未寫入）、`weather.*`、`calendar.*`、`pc.*`、`locale`（只存與廣播 `config.changed`，不重抓天氣）；番茄鐘「今日完成數」只在記憶體，重啟歸零（SQLite 統計未做）；番茄鐘提示音由 UI 負責；`config.json` 的 `weather.apiKey` 以明文存於權限 600 的檔案。UI 端 `pc.*`、麥克風、`pc.info` 只在 mock／fake 有效。
+riserbotd 目前「只存值、尚無效果」或未驗證：`weather.*`、`calendar.*`、`pc.*`、`locale`（只存與廣播 `config.changed`，不重抓天氣）；番茄鐘「今日完成數」只在記憶體，重啟歸零（SQLite 統計未做）；番茄鐘提示音由 UI 負責；`config.json` 的 `weather.apiKey` 以明文存於權限 600 的檔案。UI 端 `pc.*`、麥克風、`pc.info` 只在 mock／fake 有效。
