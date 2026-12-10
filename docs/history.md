@@ -2,19 +2,31 @@
 
 精選決策與目前成果，不是完整 Git log。「現行契約」以 [plan.md](plan.md) 為準。
 
-## 目前成果（2026-12-09）
+## 目前成果（2026-12-11）
 
-| 範圍 | 狀態 | 驗證／限制 |
-|---|---|---|
-| 規劃 [plan.md](plan.md) v0.10 | 完成：F1–F9 規格、架構、里程碑 M0–M9 | 待決：背光寫入在實機的效果（螢幕顯示、觸控與背光節點已在實機確認） |
-| Pi UI（`device/frontend`） | 五個頂層頁（主畫面、電腦、應用、模組、其他功能）加 App 畫面（天氣、日曆、設定、番茄鐘設定、除錯記錄）、設定（含網路／Wi-Fi、授權）、主題、繁中／英文；`RiserbotClient`（`--backend socket`）與 MockBackend 並存；`deploy.sh`（Pi 上建置或 `--cross`）與 `setup-pi.sh` | 僅 PC（WSL）截圖與單元測試；Pi 實機（觸控、效能、交叉編譯、eglfs）未驗證 |
-| Material 3 外觀 | 色彩、元件、圖示、彈窗完成；背景拼貼已移除 | 僅 PC 截圖驗證；Pi 實機未驗證 |
-| 設定項 | 部分只存值、尚無效果 | 待 riserbotd 實作 |
-| 協定 `shared/contracts/` | `launcher` 已有；`ipc`（含 Wi-Fi 訊息）、`pomodoro`、`pc`（含 `pc.info`、麥克風、`cpuMHz`）、`weather`、`calendar`、`module` 為草稿（UI ↔ riserbotd） | UI 端 client 與 fake 依草稿實作並測過；`module.attached/detached` 尚未帶 `slot`；桌面端通道 `agent.schema.json` 已建立，riserbotd 端已實作 |
-| riserbotd（`device/backend`） | M1 後端部分完成：Mongoose 骨架、UI IPC（Unix socket + NDJSON、hello→快照→sync.done、單一連線取代舊連線）、config 模組、番茄鐘狀態機。另有 Wi-Fi 操作（`net_parse`／`net_ops`／`net`，經 `nmcli`）。天氣、日曆、WoL、模組、`/ws/agent`、REST、`network.status` 的轉送、`pc.*` 尚未做 | WSL（x86-64 Linux）建置，單元測試與 IPC 整合測試通過（含 ASan/UBSan）；UI ↔ riserbotd ↔ 假 nmcli 在 PC 上跑過；未在 Pi 實機驗證，真的 `nmcli` 未測 |
-| 桌面端（`desktop/`） | 狀態回報第一版（2026-12-01）；控制功能未做 | 僅 Windows 對假伺服器驗證，riserbotd 端未實作 |
-| 模組韌體 | 目錄已建，尚無實作 | M6 |
-| 硬體 `03_Hardware_Riserbot/`、機構 `01_...` | 目錄已建；模組開發板已抽出成獨立專案 `RiserBot-g0mod-dev` | 以各自 README 為準；開發板歷史見下方 2026-11-27 與 2026-11-28 |
+版本：Pi UI 0.4.0、桌面端 0.1.1。下表是現況；各項的經過見下方「決策」。
+
+| 功能 | 狀態 | 已驗證 | 還沒做／沒驗證 |
+|---|---|---|---|
+| F1 天氣 | 只有 UI（mock 資料） | PC | riserbotd 沒有天氣模組 |
+| F2 電腦控制 | 音量、麥克風、亮度、巨集（靜音／截圖／鎖定）、電源指令：UI → riserbotd → 桌面端 | PC；Pi 實機用假桌面端 | WoL 開機（`pc.wake`，M3）、配對碼、巨集自訂；真的 Windows 桌面端連真的 Pi 沒有紀錄 |
+| F3 日曆 | 只有 UI（mock 資料） | PC | riserbotd 沒有日曆模組、OAuth 未做 |
+| F4 番茄鐘 | 完成：狀態機在 riserbotd，UI 首頁卡片與設定 | PC | 「今日完成數」只在記憶體，重啟歸零（SQLite 統計未做） |
+| F5 電腦狀態 | CPU／GPU／RAM／磁碟／網速與電腦資訊（`pc.info`） | PC；Pi 實機用假桌面端（不含 `pc.info`） | Windows 溫度讀取（目前送 null） |
+| F6 擴充模組 | 只有 UI（mock 資料） | PC | riserbotd `module_mgr`、模組韌體 |
+| F7 語言 | UI 與桌面端可切換繁中／英文 | PC | 天氣描述跟著語言重抓（沒有天氣模組） |
+| F8 快速啟動 | 桌面端清單編輯頁、發布清單、啟動 App | PC 單元測試；`app.launch` 轉送在 Pi 實機用假桌面端 | 系統匣選單、拖曳排序；`.exe`／`.lnk`／URI 的實際啟動沒有紀錄 |
+| F9 Wi-Fi 設定 | 完成 | CM4 實機（貢獻者回報） | 12-10 的「密碼錯誤回 `auth_failed`」修正未用真的 `nmcli` 驗證 |
+
+| 元件 | 現有內容 |
+|---|---|
+| riserbot-frontend | 五個頂層頁、App 畫面（天氣、日曆、設定、番茄鐘設定、除錯記錄）、頂邊下拉快速面板、Wi-Fi 設定與 IP 顯示、在 Pi 上設定桌面端連線 token、`--backend mock\|socket` |
+| riserbotd | UI IPC、設定、番茄鐘、Wi-Fi、背光、桌面端通道 `/ws/agent`、REST `/api/config`。沒有：天氣、日曆、WoL、模組、`/api/status`、`/api/pair`、systemd unit |
+| riserbot-desktop | Windows：連線、狀態回報、控制指令、快速啟動編輯、電腦資訊、除錯頁、狀態列、`deploy.ps1` 打包 zip。Linux／macOS 未做 |
+| riserbot-device | 在 Pi 上執行的 `setup-pi.sh`、`start-pi.sh`、`stop-pi.sh`（目前不是 git repo） |
+| 硬體、機構、模組韌體 | 不在本次整理範圍；模組開發板是獨立專案 `RiserBot-g0mod-dev` |
+
+2026-12-11 在 Windows PC（Qt 6.8.3 MinGW，offscreen）全新建置：前端建置成功、ctest 2/2；桌面端建置成功、ctest 3/4。失敗的是 `tst_agentcontroller` 的 `reportsAndExecutes`（第 182 行預期 `not_found`，實際 `unknown_id`），原因未查。後端這次沒有建置（需要 Linux／WSL）。QML 測試與畫面沒有重跑。
 
 ## 決策
 
@@ -98,11 +110,19 @@
 | 2026-12-01 | 桌面端第一版（`desktop/`，Qt 6 Quick Material）：`agent.schema.json`（`ws /ws/agent`，預先共用 token）、連線與退避重連、Windows 狀態採集（CPU、GPU、RAM、磁碟、網速；溫度送 null）、繁中／英文、系統匣、單一實例、假伺服器。本次只做 PC 端，riserbotd 端交接給 WSL 實作（[backend-agent-channel.md](backend-agent-channel.md)）；6 位數配對、控制指令、`pc.history` 未做 | 僅 Windows 11 PC（Qt 6.8.3 MinGW）對假伺服器：建置無警告、`dev.ps1 -Test` 2/2、截圖確認；採樣值曾與 Windows 計數器比對（低 GPU 負載）。**未驗證**：真的 riserbotd 與 Pi UI（鏈路尚未打通）、跨機器區網與 mDNS、真實滑鼠操作系統匣、無系統匣的退回行為、pong 逾時、淺色主題、高 DPI、睡眠喚醒與長時間執行。限制：token 明文存 Windows 登錄檔、走未加密 ws；兩台電腦用同一 token 會輪流互踢 |
 | 2026-12-01 | 桌面端介面改版：版型比照前端設定畫面（標題列、左側導覽、內容卡），藍色配色跟隨系統深淺，字型引用 frontend 的 Google Sans Flex、中文系統 Noto Sans TC，圖示 Material Symbols；授權檔複製到執行檔旁 `licenses/` | Windows 11 PC 對假伺服器：建置無警告、測試 2/2、截圖確認（深色中英；淺色與 640×420 由審查時確認，其後的小修未重看）。**未驗證**：鍵盤焦點外框的實際外觀、高 DPI、真實滑鼠操作 |
 | 2026-12-10 | 單一 repo `RiserBot` 拆成 GitHub org `the-riser-bot` 的 8 個 repo：`riserbot`（本 repo，原根目錄、`docs/`、`00_Image/`）、`riserbot-frontend`（原 `02_Software_Riserbot/device/frontend/`）、`riserbot-backend`（原 `device/backend/`、`device/scripts/setup-pi.sh`、`device/system/`）、`riserbot-desktop`（原 `desktop/`）、`riserbot-contracts`（原 `shared/contracts/`）、`riserbot-ui-common`（從前端抽出的配色、圖示、共用字型）、`riserbot-hardware`（原 `03_Hardware_Riserbot/`）、`riserbot-mechanical`（原 `01_3D_MD_ME_Riserbot/`）。contracts 與 ui-common 以 submodule 掛在 `external/`；取消數字開頭的資料夾。本檔較早的紀錄沿用舊路徑 | 讓貢獻者可以只負責一個 repo；設計見 `superpowers/specs/2026-12-10-repo-split-design.md`。各 repo 保留歷史，但 commit hash 與原本不同。只改路徑、建置設定與文件。PC（Windows、Qt 6.8.3 MinGW）：前端與桌面端全新 clone 可編譯；桌面端 ctest 3/4 通過，`tst_agentcontroller` 失敗，原因未查。**未驗證**：前端測試與畫面、桌面端執行畫面（依要求略過）、後端建置（本機沒有 Linux／WSL）、Pi 實機部署 |
+| 2026-12-10 | M9 裝置端 Wi-Fi 設定在 CM4 實機通過。取代先前各列「真的 `nmcli` 未測」與 Wi-Fi 設計文件 §9 待查證的描述 | Pi 實機（CM4），貢獻者回報；未逐項記錄 M9 驗收條件與 §9 各項的結果 |
+| 2026-12-10 | 拆 repo 之後的桌面端：新增「除錯」頁（與後端收發的訊息，token 遮蔽）、視窗底部狀態列、語言改用對話框選、「這台電腦」頁顯示電腦資訊並送 `info` 給 Pi（riserbotd 轉成 `pc.info`）、快速啟動頁補 zh_TW、`scripts/deploy.ps1` 打包 Windows zip、版本 0.1.1。取代先前「`pc.info` 沒有來源／未轉送」與「快速啟動 37 條字串未翻譯」 | 依 commit 整理（2026-12-11 回填），當時的驗證結果未記錄 |
+| 2026-12-10 | riserbotd 內建截圖巨集的按鍵由 `win+shift+s` 改為 `win+printscreen`；Wi-Fi 密碼錯誤改回 `auth_failed`（原本會變成 `timeout`）；兩邊 `deploy.sh` 不再詢問 `PI_DIR` | 密碼錯誤的修正未用真的 `nmcli` 驗證 |
+| 2026-12-10 | Pi UI 除錯記錄加入每一行 IPC JSON，可用「全部／IPC／其他」篩選，密碼、`weather.apiKey`、配對碼遮蔽；「關於」頁顯示實際的後端狀態 | 除錯記錄：PC（fake-riserbotd）與 Pi 實機（依 commit 訊息） |
+| 2026-12-10 | Pi UI 在「設定 > 電腦」可設定桌面端連線 token（只送給 riserbotd，不存在 UI、不寫 log；後端離線時不能存）。取代「停掉 riserbotd 手改 `config.json`」作為唯一設定方式 | 依 commit 整理，驗證結果未記錄 |
+| 2026-12-11 | Pi UI 0.4.0：頂邊下拉叫出快速面板（連線狀態與收發次數、IP、日期時間、背光滑桿、六顆按鈕、PC 音量／麥克風／亮度滑桿）；首頁移除電腦控制卡，右欄為番茄鐘（左倒數圓環、右狀態與按鈕）加一列快速啟動（3 個 App＋電源）；滑桿放開才送值；網路頁顯示 IP；主題色改用對話框選；離線橫幅亮暗主題同一個紅色。取代 12-10 的首頁版面與「番茄鐘卡片外框就是倒數」 | 下拉面板第一版：PC mock（截圖、`check.sh -l`、`qmltestrunner`）；之後的調整沒有驗證紀錄。**Pi 實機未驗證** |
 
 ## 下一步
 
-1. M0：Pi 實機驗證（螢幕、觸控、eglfs、`setup-pi.sh`、`deploy.sh`／`--cross`、gdbserver），同時做 Wi-Fi 設計文件 §9 的 `nmcli`／polkit／rfkill 查證，並讓真的 UI 連真的 riserbotd。
-2. M1 剩餘：riserbotd 的 `/api/config` REST。
-3. M2 前：補 `agent.schema.json`，並決定 Windows 溫度讀取方案（plan.md §4）。
+1. 查 `tst_agentcontroller` 在 Windows 失敗的原因。
+2. 用真的 Windows 桌面端連 Pi 上的 riserbotd，在觸控螢幕上實測控制指令與快速啟動；同時看 12-11 的新 UI（下拉面板、首頁）。
+3. M3 WoL（`pc.wake`）、M4 天氣：riserbotd 尚無對應模組。
+4. systemd unit（`riserbot-frontend.service`、`riserbotd.service`）還沒寫，M0「開機自動啟動」因此未完成。
+5. 決定 Windows 溫度讀取方案（plan.md §4）；決定 `riserbot-device` 要不要建成 repo（它的 `system/` 規則檔和後端重複）。
 
-riserbotd 目前「只存值、尚無效果」或未驗證：`weather.*`、`calendar.*`、`pc.*`、`locale`（只存與廣播 `config.changed`，不重抓天氣）；番茄鐘「今日完成數」只在記憶體，重啟歸零（SQLite 統計未做）；番茄鐘提示音由 UI 負責；`config.json` 的 `weather.apiKey` 以明文存於權限 600 的檔案。UI 端 `pc.*`、麥克風、`pc.info` 只在 mock／fake 有效。
+riserbotd 目前「只存值、尚無效果」：`weather.*`、`calendar.*`、`pc.mac`／`pc.wakeRetries`／`pc.wakeTimeout`、`locale`（只存與廣播 `config.changed`）。`config.json` 的 `weather.apiKey` 與 `agent.token` 以明文存於權限 600 的檔案。
