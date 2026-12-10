@@ -3,7 +3,7 @@
 RiserBot: a Raspberry Pi CM4 monitor-riser desktop assistant. Pi side is Qt 6 QML (MVVM) + a C/Mongoose backend; desktop side is C++ / Qt 6 (same toolchain as the Pi UI); protocol is WebSocket + JSON.
 These rules apply to every contributor, human or AI, in every `riserbot-*` repository.
 
-This repository (`riserbot-docs`) holds the plan and the rules; the code lives in the other repositories listed in [README.md](README.md#repositories).
+This repository (`riserbot`) holds the plan and the rules; the code lives in the other repositories listed in [README.md](README.md#repositories).
 
 ## Read first
 
@@ -47,4 +47,4 @@ Follow [docs/coding-style.md](docs/coding-style.md): file layout (`.h`/`.cpp`), 
 - Check licences before adding libraries, fonts or assets.
 - When behaviour changes, update the matching doc in the same change.
 - One commit per finished item when a request has several items.
-- Project-wide docs go in `docs/` of `riserbot-docs`; its root keeps only README, AGENTS, `docs/` and the image folders (`logo/`, `renders/`, `photos/`, `diagrams/`).
+- Project-wide docs go in `docs/` of `riserbot`; its root keeps only README, AGENTS, `docs/` and the image folders (`logo/`, `renders/`, `photos/`, `diagrams/`).

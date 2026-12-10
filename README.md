@@ -48,7 +48,7 @@ flowchart LR
 ## Repositories
 | Repository | Contents |
 |---|---|
-| [riserbot-docs](https://github.com/the-riser-bot/riserbot-docs) | This repository: plan, UI plan, coding style, history, logo and images |
+| [riserbot](https://github.com/the-riser-bot/riserbot) | This repository: plan, UI plan, coding style, history, logo and images |
 | [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI: QML views + C++ ViewModels |
 | [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd, systemd units, udev rules, `setup-pi.sh` |
 | [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | Desktop agent: tray app, PC control and status |

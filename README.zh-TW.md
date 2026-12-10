@@ -48,7 +48,7 @@ flowchart LR
 ## Repo 清單
 | Repo | 內容 |
 |---|---|
-| [riserbot-docs](https://github.com/the-riser-bot/riserbot-docs) | 本 repo：規劃、UI 規劃、coding style、開發歷程、logo 與圖片 |
+| [riserbot](https://github.com/the-riser-bot/riserbot) | 本 repo：規劃、UI 規劃、coding style、開發歷程、logo 與圖片 |
 | [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI：QML View + C++ ViewModel |
 | [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd、systemd units、udev 規則、`setup-pi.sh` |
 | [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | 桌面端：系統匣程式、PC 控制與狀態 |
