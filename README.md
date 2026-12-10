@@ -56,6 +56,7 @@ flowchart LR
 | [riserbot](https://github.com/the-riser-bot/riserbot) | This repository: plan, UI plan, coding style, history, logo and images |
 | [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI: QML views + C++ ViewModels |
 | [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd, udev and polkit rules |
+| [riserbot-device](https://github.com/the-riser-bot/riserbot-device) | Scripts run on the Pi: environment setup, start and stop |
 | [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | Desktop agent: tray app, PC control and status |
 | [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts) | JSON schemas of the protocol, used by the three code repositories |
 | [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) | Colours, icons and fonts shared by the Pi UI and the desktop agent |
@@ -75,7 +76,7 @@ Already cloned without it? Run `git submodule update --init`.
 - [`diagrams/`](diagrams/): system architecture diagrams, wiring diagrams
 
 ## Runtime
-- Official Raspberry Pi OS Lite 64-bit (trixie, no desktop environment); set up the development environment by running `setup-pi.sh` from `riserbot-device` on the Pi. The production image and OTA will be integrated through [rpiota](https://github.com/minexo79/rpiota)
+- Official Raspberry Pi OS Lite 64-bit (trixie, no desktop environment); set up the development environment by running `setup-pi.sh` from [riserbot-device](https://github.com/the-riser-bot/riserbot-device) on the Pi. The production image and OTA will be integrated through [rpiota](https://github.com/minexo79/rpiota)
 - Packages: Qt 6 (qtbase, qtdeclarative), `avahi-daemon`; no Wayland compositor needed
 - Desktop agent: Qt 6 (C++), Windows 10/11 first
 

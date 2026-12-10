@@ -23,7 +23,7 @@
 | riserbot-frontend | 五個頂層頁、App 畫面（天氣、日曆、設定、番茄鐘設定、除錯記錄）、頂邊下拉快速面板、Wi-Fi 設定與 IP 顯示、在 Pi 上設定桌面端連線 token、`--backend mock\|socket` |
 | riserbotd | UI IPC、設定、番茄鐘、Wi-Fi、背光、桌面端通道 `/ws/agent`、REST `/api/config`。沒有：天氣、日曆、WoL、模組、`/api/status`、`/api/pair`、systemd unit |
 | riserbot-desktop | Windows：連線、狀態回報、控制指令、快速啟動編輯、電腦資訊、除錯頁、狀態列、`deploy.ps1` 打包 zip。Linux／macOS 未做 |
-| riserbot-device | 在 Pi 上執行的 `setup-pi.sh`、`start-pi.sh`、`stop-pi.sh`（目前不是 git repo） |
+| riserbot-device | 在 Pi 上執行的 `setup-pi.sh`、`start-pi.sh`、`stop-pi.sh` |
 | 硬體、機構、模組韌體 | 不在本次整理範圍；模組開發板是獨立專案 `RiserBot-g0mod-dev` |
 
 2026-12-11 在 Windows PC（Qt 6.8.3 MinGW，offscreen）全新建置：前端建置成功、ctest 2/2；桌面端建置成功、ctest 3/4。失敗的是 `tst_agentcontroller` 的 `reportsAndExecutes`（第 182 行預期 `not_found`，實際 `unknown_id`），原因未查。後端這次沒有建置（需要 Linux／WSL）。QML 測試與畫面沒有重跑。
@@ -116,6 +116,7 @@
 | 2026-12-10 | Pi UI 除錯記錄加入每一行 IPC JSON，可用「全部／IPC／其他」篩選，密碼、`weather.apiKey`、配對碼遮蔽；「關於」頁顯示實際的後端狀態 | 除錯記錄：PC（fake-riserbotd）與 Pi 實機（依 commit 訊息） |
 | 2026-12-10 | Pi UI 在「設定 > 電腦」可設定桌面端連線 token（只送給 riserbotd，不存在 UI、不寫 log；後端離線時不能存）。取代「停掉 riserbotd 手改 `config.json`」作為唯一設定方式 | 依 commit 整理，驗證結果未記錄 |
 | 2026-12-11 | Pi UI 0.4.0：頂邊下拉叫出快速面板（連線狀態與收發次數、IP、日期時間、背光滑桿、六顆按鈕、PC 音量／麥克風／亮度滑桿）；首頁移除電腦控制卡，右欄為番茄鐘（左倒數圓環、右狀態與按鈕）加一列快速啟動（3 個 App＋電源）；滑桿放開才送值；網路頁顯示 IP；主題色改用對話框選；離線橫幅亮暗主題同一個紅色。取代 12-10 的首頁版面與「番茄鐘卡片外框就是倒數」 | 下拉面板第一版：PC mock（截圖、`check.sh -l`、`qmltestrunner`）；之後的調整沒有驗證紀錄。**Pi 實機未驗證** |
+| 2026-12-11 | `setup-pi.sh` 由 `riserbot-backend` 移到新 repo [riserbot-device](https://github.com/the-riser-bot/riserbot-device)（另有 `start-pi.sh`、`stop-pi.sh`），改為直接在 Pi 上執行。取代「在 PC 透過 ssh 執行」 | 依 commit 整理；腳本在實機的執行結果未記錄 |
 
 ## 下一步
 
@@ -123,6 +124,7 @@
 2. 用真的 Windows 桌面端連 Pi 上的 riserbotd，在觸控螢幕上實測控制指令與快速啟動；同時看 12-11 的新 UI（下拉面板、首頁）。
 3. M3 WoL（`pc.wake`）、M4 天氣：riserbotd 尚無對應模組。
 4. systemd unit（`riserbot-frontend.service`、`riserbotd.service`）還沒寫，M0「開機自動啟動」因此未完成。
-5. 決定 Windows 溫度讀取方案（plan.md §4）；決定 `riserbot-device` 要不要建成 repo（它的 `system/` 規則檔和後端重複）。
+5. 決定 Windows 溫度讀取方案（plan.md §4）。
+6. `riserbot-device` 和 `riserbot-backend` 的 `system/` 規則檔重複，決定要留哪一份。
 
 riserbotd 目前「只存值、尚無效果」：`weather.*`、`calendar.*`、`pc.mac`／`pc.wakeRetries`／`pc.wakeTimeout`、`locale`（只存與廣播 `config.changed`）。`config.json` 的 `weather.apiKey` 與 `agent.token` 以明文存於權限 600 的檔案。

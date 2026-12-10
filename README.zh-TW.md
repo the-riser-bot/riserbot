@@ -56,6 +56,7 @@ flowchart LR
 | [riserbot](https://github.com/the-riser-bot/riserbot) | 本 repo：規劃、UI 規劃、coding style、開發歷程、logo 與圖片 |
 | [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI：QML View + C++ ViewModel |
 | [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd、udev 與 polkit 規則 |
+| [riserbot-device](https://github.com/the-riser-bot/riserbot-device) | 在 Pi 上執行的腳本：環境設定、啟動、停止 |
 | [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | 桌面端：系統匣程式、PC 控制與狀態 |
 | [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts) | 協定的 JSON schema，三個程式 repo 共用 |
 | [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) | Pi UI 與桌面端共用的配色、圖示和字型 |
@@ -75,7 +76,7 @@ git clone --recursive https://github.com/the-riser-bot/riserbot-frontend.git
 - [`diagrams/`](diagrams/)：系統架構圖、接線圖
 
 ## 執行環境
-- 官方 Raspberry Pi OS Lite 64-bit（trixie，不需要桌面環境）；開發環境在 Pi 上執行 `riserbot-device` 的 `setup-pi.sh` 設定。正式映像與 OTA 之後由 [rpiota](https://github.com/minexo79/rpiota) 整合
+- 官方 Raspberry Pi OS Lite 64-bit（trixie，不需要桌面環境）；開發環境在 Pi 上執行 [riserbot-device](https://github.com/the-riser-bot/riserbot-device) 的 `setup-pi.sh` 設定。正式映像與 OTA 之後由 [rpiota](https://github.com/minexo79/rpiota) 整合
 - 套件：Qt 6（qtbase、qtdeclarative）、`avahi-daemon`；不需要 Wayland compositor
 - 桌面端：Qt 6（C++），Windows 10/11 優先
 
