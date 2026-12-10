@@ -7,12 +7,12 @@ Based on the Google C++ Style Guide ([zh-TW translation](https://github.com/SLMT
 **File layout**
 
 - C: `name.h` + `name.c`; C++: `Name.h` + `Name.cpp`. One module (C) or one class (C++) per pair; the `.cpp` includes its own `.h` first.
-- File names: C files `snake_case`; C++ files `PascalCase` = the class name (matches the existing `ui/src/`).
+- File names: C files `snake_case`; C++ files `PascalCase` = the class name (matches the existing `src/` in `riserbot-frontend`).
 - `.h` holds only what other files need: types, declarations, a comment on each public function. Everything else is `static` in the `.c`/`.cpp`. No function bodies or variable definitions in a `.h` (except trivial inline / templates).
 - Every `.h` has a guard `RISERBOT_<DIR>_<FILE>_H_`, e.g. `RISERBOT_BACKEND_CONFIG_H_`, closed with `#endif  // RISERBOT_BACKEND_CONFIG_H_` (replaces `#pragma once`).
 - Include order, a blank line between groups, alphabetical inside a group: own `.h` → C system (`<stdio.h>`) → C++ / Qt (`<QString>`) → third-party (`"mongoose.h"`) → project `.h`. No `..` in paths.
 - Do not forward-declare when including the header is enough.
-- Existing files that still use `#pragma once` or other old habits (the Qt UI in `device/frontend/`) are converted when they are next touched, not in a bulk change.
+- Existing files that still use `#pragma once` or other old habits (the Qt UI in `riserbot-frontend`) are converted when they are next touched, not in a bulk change.
 
 **Naming**
 

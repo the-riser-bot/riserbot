@@ -27,7 +27,7 @@ flowchart LR
 | riserbotd | C + Mongoose |
 | 桌面端 | C++ / Qt 6 Quick（與 Pi UI 同一套工具鏈與 MVVM 做法），CMake，Windows → Linux → macOS |
 | 模組韌體 | C/C++，STM32C071 |
-| 協定 | UI ↔ riserbotd：本機 Unix domain socket + NDJSON；桌面端 ↔ riserbotd：WebSocket + JSON；schema 放在 `02_Software_Riserbot/shared/contracts/` |
+| 協定 | UI ↔ riserbotd：本機 Unix domain socket + NDJSON；桌面端 ↔ riserbotd：WebSocket + JSON；schema 放在 [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts) |
 
 設計原則：
 1. **riserbotd 是中樞**：UI 和桌面端都連到它，但走不同通道：UI 在同一台 Pi 上，用本機 Unix socket（不經網路，不開 TCP 埠）；桌面端走 Mongoose 的 WebSocket / REST，是 Pi 唯一對區網開放的入口。桌面端透過 mDNS（`riserbot.local`）主動連線，Pi 不需要固定 IP
@@ -38,11 +38,11 @@ flowchart LR
 
 ### 3.1 執行環境
 - 螢幕：DSI 觸控螢幕，800×480 橫式；接在 DSI0，需在 `/boot/firmware/config.txt` 加一行 `dtoverlay=vc4-kms-dsi-7inch,dsi0`（`setup-pi.sh` 會加）；不改 `cmdline.txt`，也不設觸控旋轉。M0 顯示與觸控已由貢獻者在實機確認（2026-12-09）
-- 背光：`/sys/class/backlight/*/brightness`（實機節點 `0-0045`，`max_brightness` 255）。riserbotd 啟動時掃描第一個節點，每秒把 `system.brightness`（0–100）換算後寫入，結果不低於 30% 的原始值（實機低於 30% 面板會變得更暗；夜間減半後也套用，所以設定頁滑桿 0–30 都等於 30%）；`system.nightDim` 開啟時，`nightFrom`–`nightTo`（含頭不含尾，可跨午夜）內亮度減半，用 Pi 的本地時間。`riserbot` 群組的寫入權限由 udev 規則（`device/system/udev/`）提供
+- 背光：`/sys/class/backlight/*/brightness`（實機節點 `0-0045`，`max_brightness` 255）。riserbotd 啟動時掃描第一個節點，每秒把 `system.brightness`（0–100）換算後寫入，結果不低於 30% 的原始值（實機低於 30% 面板會變得更暗；夜間減半後也套用，所以設定頁滑桿 0–30 都等於 30%）；`system.nightDim` 開啟時，`nightFrom`–`nightTo`（含頭不含尾，可跨午夜）內亮度減半，用 Pi 的本地時間。`riserbot` 群組的寫入權限由 udev 規則（`riserbot-backend` 的 `system/udev/`）提供
 - Qt 以 `QT_QPA_PLATFORM=eglfs` 直接全螢幕輸出，觸控用 libinput，不需要桌面環境或 compositor
 - 套件：apt 安裝 Qt 6（qtbase 含 QtNetwork 的 `QLocalSocket`、qtdeclarative、Quick Controls、Qt Linguist 工具；UI 不再需要 qtwebsockets）、`fonts-noto-cjk`、`avahi-daemon`
 - `riserbot-frontend.service`、`riserbotd.service` 由 systemd 管理，當掉自動重啟
-- 開發環境：燒官方 Raspberry Pi OS Lite 64-bit（trixie）後，在 PC 執行 `02_Software_Riserbot/device/scripts/setup-pi.sh`，透過 ssh 安裝上述套件、編譯工具與 rsync/gdbserver/socat。riserbotd 在 PC 交叉編譯後以 rsync / ssh 部署；riserbot-frontend 將原始碼同步到 Pi 上建置
+- 開發環境：燒官方 Raspberry Pi OS Lite 64-bit（trixie）後，在 PC 執行 `riserbot-backend` 的 `scripts/setup-pi.sh`，透過 ssh 安裝上述套件、編譯工具與 rsync/gdbserver/socat。riserbotd 在 PC 交叉編譯後以 rsync / ssh 部署；riserbot-frontend 將原始碼同步到 Pi 上建置
 - 正式映像與 OTA：之後由 [rpiota](https://github.com/minexo79/rpiota) 整合，本專案不自建映像
 
 ### 3.2 riserbotd
@@ -68,7 +68,7 @@ flowchart LR
   - 連線流程：UI 送 `hello`（帶 `proto` 版本）→ riserbotd 回 `hello.ack`，接著**依固定順序推送一次完整狀態快照**（`config.snapshot`、`network.status`、`pc.*`、`pomodoro.state`、`weather.*`、`calendar.events`、`launcher.catalog`、`module.*`）→ `sync.done`；之後只推變化。UI 重連時流程相同，所以後端重啟不會讓 UI 停在舊資料
   - 斷線：UI 以退避重連（0.5 → 1 → 2 → 5 秒封頂）；斷線期間 UI 顯示「後端離線」狀態，指令不排隊、直接丟棄
   - 實作：socket fd 交給 Mongoose 的 event loop 以維持單執行緒（已用 Mongoose 7.24 的 `mg_wrapfd` 驗證可行，見 history.md 2026-11-24）
-  - 訊息定義見 `shared/contracts/ipc.schema.json` 與各功能的 `*.schema.json`
+  - 訊息定義見 `riserbot-contracts` 的 `ipc.schema.json` 與各功能的 `*.schema.json`
 - TLS：mbedTLS（編譯時 `-DMG_TLS=MG_TLS_MBED`，連結 `libmbedtls`），CA 憑證用系統的 `/etc/ssl/certs/ca-certificates.crt`
 - JSON：先用 Mongoose 內建的 `mg_json_*`
 - Mongoose 是 GPLv2 / 商用雙授權，對外散布時要注意
@@ -86,7 +86,7 @@ flowchart LR
 ## 4. 桌面端（C++ / Qt 6）
 
 ```
-desktop/
+riserbot-desktop/
 ├─ app/                系統匣（QSystemTrayIcon）、Qt Quick 設定視窗、配對、OAuth 授權；View + ViewModel
 ├─ agent-core/         靜態庫：QWebSocket 連線與自動重連、協定、指令分派（Model）
 ├─ platform/           純虛擬介面：IVolume、IBrightness、IInput、IPower、ISystemInfo、IAppLauncher
@@ -228,7 +228,7 @@ sequenceDiagram
 ```
 
 #### 模組開發板 RiserBot-g0mod-dev（STM32G0B1RE，自製）
-已抽出成獨立專案 `RiserBot-g0mod-dev`（與本 repo 同層的目錄，自有 git），規格見該專案 `docs/spec.md`。模組 MCU 的決定（STM32C071）不因此改變。
+已抽出成獨立專案 `RiserBot-g0mod-dev`（與各 `riserbot-*` repo 同層的目錄，自有 git），規格見該專案 `docs/spec.md`。模組 MCU 的決定（STM32C071）不因此改變。
 
 ### F7 語言設定（繁體中文 / English）
 - 設定值 `locale`：`zh_TW`（預設）或 `en`，存在 Pi 的 `config.json`；Pi 設定頁和桌面端都能切換，切換後立即生效、不需重開
@@ -273,7 +273,7 @@ sequenceDiagram
 - 桌面端系統匣選單也列出同一份清單，PC 前也能一鍵開啟（與 Pi 共用）
 - 啟動方式：Windows `ShellExecuteW`（支援 URI 與 `.lnk`）；Linux `gtk-launch` / `xdg-open`；macOS `open -a`。已在執行的程式由系統決定是否帶到前景
 - 只啟動清單內的項目；未知 `id` 回 `unknown_id`；桌面端離線時 Pi 不顯示這頁的可點狀態
-- 訊息見 `shared/contracts/launcher.schema.json`
+- 訊息見 `riserbot-contracts` 的 `launcher.schema.json`
 
 ```mermaid
 sequenceDiagram
@@ -347,7 +347,7 @@ flowchart LR
 
 已決：TLS 用 mbedTLS、模組 MCU 用 STM32C071、UI 與 riserbotd 用本機 Unix socket + NDJSON（2026-11-23）；螢幕 800×480 DSI（2026-11-26）。
 
-桌面端通道（`/ws/agent`）協定見 `shared/contracts/agent.schema.json`。目前以預先共用的 token（`agent.token`）驗證、監聽 8000 埠，§4 的配對碼尚未實作；riserbotd 端已實作（2026-12-10，預設 `http://0.0.0.0:8000`，`RISERBOT_AGENT_URL` 可改；細節與驗證見 [backend-agent-channel.md](backend-agent-channel.md)）。REST 目前只有 `GET／POST /api/config`，以 `Authorization: Bearer <agent.token>` 驗證，且不允許經 REST 改 `agent.token`；`/api/status`、`/api/pair` 未做。通道未加密，只適合可信區網。
+桌面端通道（`/ws/agent`）協定見 `riserbot-contracts` 的 `agent.schema.json`。目前以預先共用的 token（`agent.token`）驗證、監聽 8000 埠，§4 的配對碼尚未實作；riserbotd 端已實作（2026-12-10，預設 `http://0.0.0.0:8000`，`RISERBOT_AGENT_URL` 可改；細節與驗證見 [backend-agent-channel.md](backend-agent-channel.md)）。REST 目前只有 `GET／POST /api/config`，以 `Authorization: Bearer <agent.token>` 驗證，且不允許經 REST 改 `agent.token`；`/api/status`、`/api/pair` 未做。通道未加密，只適合可信區網。
 
 ## 參考
 - Qt for Embedded Linux：https://doc.qt.io/qt-6/embedded-linux.html

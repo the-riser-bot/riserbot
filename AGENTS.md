@@ -1,7 +1,9 @@
 # AGENTS.md
 
 RiserBot: a Raspberry Pi CM4 monitor-riser desktop assistant. Pi side is Qt 6 QML (MVVM) + a C/Mongoose backend; desktop side is C++ / Qt 6 (same toolchain as the Pi UI); protocol is WebSocket + JSON.
-These rules apply to every contributor, human or AI.
+These rules apply to every contributor, human or AI, in every `riserbot-*` repository.
+
+This repository (`riserbot-docs`) holds the plan and the rules; the code lives in the other repositories listed in [README.md](README.md#repositories).
 
 ## Read first
 
@@ -27,9 +29,10 @@ These rules apply to every contributor, human or AI.
 
 ## Where to change things
 
-- Protocol: only edit schemas in `02_Software_Riserbot/shared/contracts/`; UI, backend and desktop implement from them.
-- State is sent as codes; text is translated in QML with `qsTr()`. Update `i18n/riserbot_zh_TW.ts` (and English) with every new string.
-- Verify the Pi UI on PC with the mock backend: `device/frontend/scripts/dev.sh`, screenshots via `shot.sh`.
+- Protocol: only edit schemas in [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts); UI, backend and desktop implement from them, each through its `external/contracts` submodule (update the submodule after changing a schema).
+- Colours, icons and fonts shared by the Pi UI and the desktop agent: [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) (`external/ui-common` submodule).
+- State is sent as codes; text is translated in QML with `qsTr()`. Update `i18n/riserbot_zh_TW.ts` (and English) in `riserbot-frontend` with every new string.
+- Verify the Pi UI on PC with the mock backend: `scripts/dev.sh` in `riserbot-frontend`, screenshots via `scripts/shot.sh`.
 - Settings and secrets live in `/etc/riserbot/config.json` on the Pi; never put them in code or commits.
 
 ## Coding style
@@ -38,10 +41,10 @@ Follow [docs/coding-style.md](docs/coding-style.md): file layout (`.h`/`.cpp`), 
 
 ## Ground rules
 
-- Current contracts are [plan.md](docs/plan.md) and `shared/contracts/`; history.md is a record, not requirements.
+- Current contracts are [plan.md](docs/plan.md) and [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts); history.md is a record, not requirements.
 - List settings that are "stored but not yet effective" and anything not verified on real hardware; don't call them done.
 - A commit title is not proof of verification; record results in history.md with the environment (PC mock / Pi hardware).
 - Check licences before adding libraries, fonts or assets.
 - When behaviour changes, update the matching doc in the same change.
 - One commit per finished item when a request has several items.
-- Docs go in `docs/`; the repo root keeps only README, AGENTS and the numbered folders.
+- Project-wide docs go in `docs/` of `riserbot-docs`; its root keeps only README, AGENTS, `docs/` and the image folders (`logo/`, `renders/`, `photos/`, `diagrams/`).

@@ -2,7 +2,7 @@
 
 狀態：**已實作**（2026-12-10，`src/pc.{h,c}`、`ws_agent.{h,c}`、`rest_api.{h,c}`，測試 `test_pc.c`、`test_config.c`、`test_agent.py`）；以下為當初的交接內容，行為以程式與 schema 為準。與交接不同處：同一個埠另提供 `GET／POST /api/config`（M1）
 
-本文可單獨交給後端實作者。桌面端（`02_Software_Riserbot/desktop/`）已照同一份協定實作，目前只對它自己的假伺服器驗證過。
+本文可單獨交給後端實作者。桌面端（[riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop)）已照同一份協定實作，目前只對它自己的假伺服器驗證過。
 
 ## 目標
 
@@ -14,11 +14,11 @@ riserbotd 收下桌面端的狀態，轉成 UI 已經看得懂的 `pc.connection
 
 ## 先讀
 
-- 協定（唯一依據）：[`agent.schema.json`](../02_Software_Riserbot/shared/contracts/agent.schema.json)
-- 推給 UI 的訊息：[`pc.schema.json`](../02_Software_Riserbot/shared/contracts/pc.schema.json)；快照順序見 [`ipc.schema.json`](../02_Software_Riserbot/shared/contracts/ipc.schema.json)
+- 協定（唯一依據）：[`agent.schema.json`](https://github.com/the-riser-bot/riserbot-contracts/blob/master/agent.schema.json)
+- 推給 UI 的訊息：[`pc.schema.json`](https://github.com/the-riser-bot/riserbot-contracts/blob/master/pc.schema.json)；快照順序見 [`ipc.schema.json`](https://github.com/the-riser-bot/riserbot-contracts/blob/master/ipc.schema.json)
 - [plan.md](plan.md) §3.2、[coding-style.md](coding-style.md)、[AGENTS.md](../AGENTS.md)
 
-## 要改的檔案（`02_Software_Riserbot/device/backend/`）
+## 要改的檔案（`riserbot-backend`）
 
 | 檔案 | 內容 |
 |---|---|
@@ -90,7 +90,7 @@ riserbotd 收下桌面端的狀態，轉成 UI 已經看得懂的 `pc.connection
 WSL（先寫入開發用設定檔）：
 
 ```bash
-cd 02_Software_Riserbot/device/backend
+cd riserbot-backend
 cmake -S . -B build && cmake --build build && ctest --test-dir build
 echo '{"agent.token":"dev-token-1234"}' > /tmp/rb.json
 RISERBOT_SOCK=/tmp/rb.sock RISERBOT_CONFIG=/tmp/rb.json ./build/riserbotd
@@ -99,14 +99,14 @@ RISERBOT_SOCK=/tmp/rb.sock RISERBOT_CONFIG=/tmp/rb.json ./build/riserbotd
 另一個 WSL 終端啟動 UI：
 
 ```bash
-cd 02_Software_Riserbot/device/frontend
+cd riserbot-frontend
 ./scripts/dev.sh --backend socket=/tmp/rb.sock
 ```
 
 Windows：
 
 ```powershell
-.\02_Software_Riserbot\desktop\scripts\dev.ps1 --host localhost --token dev-token-1234
+.\riserbot-desktop\scripts\dev.ps1 --host localhost --token dev-token-1234
 ```
 
 WSL2 預設會把 Windows 的 `localhost:8000` 轉進 WSL。連不到時改試 `127.0.0.1`，或確認 `.wslconfig` 沒有關掉 `localhostForwarding`。
@@ -120,13 +120,13 @@ WSL2 預設會把 Windows 的 `localhost:8000` 轉進 WSL。連不到時改試 `
 - `plan.md`：§3.2 註明監聽埠；§4 註明目前用預先共用 token、配對碼未做；§7「待補 `agent.schema.json`」移除。
 - `pc.schema.json`：`pc.stats` 描述中的網速單位定為 MB/s（1048576 bytes），移除 TODO；agent schema「尚未撰寫」的字樣一併移除。
 - `history.md`：記錄成果、驗證環境、未驗證項（Pi 實機、跨機器區網、mDNS）。
-- `README`（`02_Software_Riserbot/`）：`agent.token` 設定方式，「pairing required」改成目前做法。
+- `README`（`riserbot-backend`）：`agent.token` 設定方式，「pairing required」改成目前做法。
 
 ## 順帶的前端小題（留給貢獻者，不屬於後端）
 
 溫度為 null 時 `RiserbotClient` 會轉成 -1，畫面顯示「-1°C」。改成顯示「--」：
 
-`device/frontend/qml/components/PcCard.qml`（CPU、GPU 兩處）與 `qml/pages/PcPage.qml`（兩處）
+`riserbot-frontend` 的 `qml/components/PcCard.qml`（CPU、GPU 兩處）與 `qml/pages/PcPage.qml`（兩處）
 
 ```qml
 // 改前
@@ -135,4 +135,4 @@ subText: qsTr("%1°C").arg(Pc.cpuTemp)
 subText: Pc.cpuTemp < 0 ? "--" : qsTr("%1°C").arg(Pc.cpuTemp)
 ```
 
-「--」不需翻譯。檢查：`device/frontend/scripts/shot.sh`，或聯調時看電腦頁。
+「--」不需翻譯。檢查：`riserbot-frontend` 的 `scripts/shot.sh`，或聯調時看電腦頁。
