@@ -1,41 +1,7 @@
-# Build output
-build/
-build-*/
-out/
-bin/
-obj/
-CMakeUserPresets.json
-CMakeLists.txt.user*
-*.o
-*.obj
-*.elf
-*.map
-
-# Qt
-*.qmlc
-*.jsc
-*.qm
-.qmlls.ini
-.rcc/
-.moc/
-.uic/
-
-# STM32 / embedded
-.settings/
-Debug/
-Release/
-
-# Python (console tools)
+# Python (scripts in .claude/skills)
 __pycache__/
 *.pyc
 .venv/
-
-# KiCad
-*-backups/
-*.kicad_prl
-fp-info-cache
-_autosave-*
-*.bak
 
 # Secrets and local config
 config.json
@@ -43,9 +9,6 @@ config.json
 *.pem
 *.key
 secrets/
-
-# Screenshots from dev scripts
-shot*.png
 
 # Editors / OS
 .idea/
