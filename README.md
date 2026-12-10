@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="00_Image/logo/riserbot-logo.svg" alt="RiserBot logo" width="320">
+  <img src="logo/riserbot-logo.svg" alt="RiserBot logo" width="320">
 </p>
 
 # RiserBot
@@ -7,7 +7,7 @@
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
 A monitor-riser desktop assistant built around a Raspberry Pi CM4.
-Directory layout follows [binbot](https://github.com/deng-weihong/binbot); see [plan.md](docs/plan.md) for the full plan.
+This repository is the entry point of the project: plan, coding style, history and images. The code, hardware and mechanical design live in [their own repositories](#repositories). See [plan.md](docs/plan.md) for the full plan.
 
 ## Features (v1)
 - **Weather**: OpenWeather, current conditions and 5-day forecast
@@ -43,19 +43,34 @@ flowchart LR
 | Pi backend | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS (HTTP, WebSocket, HTTPS client, UDP) |
 | Desktop agent | C++ / Qt 6 Quick (same toolchain as the Pi UI), CMake, cross-platform tray app |
 | Module firmware | C/C++, STM32C071 |
-| Protocol | WebSocket + JSON (`02_Software_Riserbot/shared/contracts/`) |
+| Protocol | WebSocket + JSON ([riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts)) |
 
-## Directories
-| Directory | Contents |
+## Repositories
+| Repository | Contents |
 |---|---|
-| `00_Image/` | Renders, photos, diagrams |
-| `01_3D_MD_ME_Riserbot/` | Mechanical design (MD: 3D models / ME: drawings, materials) |
-| `02_Software_Riserbot/` | `device/` (backend, ui, system), `desktop/`, `shared/`, `modules/` |
-| `03_Hardware_Riserbot/` | Carrier board, hub, power, pogo interface, BOM |
-| `docs/` | Plan, UI plan, history |
+| [riserbot-docs](https://github.com/the-riser-bot/riserbot-docs) | This repository: plan, UI plan, coding style, history, logo and images |
+| [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI: QML views + C++ ViewModels |
+| [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd, systemd units, udev rules, `setup-pi.sh` |
+| [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | Desktop agent: tray app, PC control and status |
+| [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts) | JSON schemas of the protocol, used by the three code repositories |
+| [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) | Colours, icons and fonts shared by the Pi UI and the desktop agent |
+| [riserbot-hardware](https://github.com/the-riser-bot/riserbot-hardware) | Carrier board, hub, power, pogo interface, BOM |
+| [riserbot-mechanical](https://github.com/the-riser-bot/riserbot-mechanical) | Mechanical design (MD: 3D models / ME: drawings, materials) |
+
+The code repositories (frontend, backend, desktop) use git submodules, so clone them with `--recursive`:
+```bash
+git clone --recursive https://github.com/the-riser-bot/riserbot-frontend.git
+```
+Already cloned without it? Run `git submodule update --init`.
+
+## Images
+- [`logo/`](logo/): the RiserBot logo
+- [`renders/`](renders/): product renders
+- [`photos/`](photos/): photos of the real device
+- [`diagrams/`](diagrams/): system architecture diagrams, wiring diagrams
 
 ## Runtime
-- Official Raspberry Pi OS Lite 64-bit (trixie, no desktop environment); set up the development environment with [`setup-pi.sh`](02_Software_Riserbot/README.md#pi-development-environment). The production image and OTA will be integrated through [rpiota](https://github.com/minexo79/rpiota)
+- Official Raspberry Pi OS Lite 64-bit (trixie, no desktop environment); set up the development environment with [`setup-pi.sh`](https://github.com/the-riser-bot/riserbot-backend/blob/master/scripts/setup-pi.sh). The production image and OTA will be integrated through [rpiota](https://github.com/minexo79/rpiota)
 - Packages: Qt 6 (qtbase, qtdeclarative), `avahi-daemon`; no Wayland compositor needed
 - Desktop agent: Qt 6 (C++), Windows 10/11 first
 

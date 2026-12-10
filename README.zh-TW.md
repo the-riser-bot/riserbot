@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="00_Image/logo/riserbot-logo.svg" alt="RiserBot logo" width="320">
+  <img src="logo/riserbot-logo.svg" alt="RiserBot logo" width="320">
 </p>
 
 # RiserBot
@@ -7,7 +7,7 @@
 [English](README.md) | 繁體中文
 
 以 Raspberry Pi CM4 為核心的螢幕增高架型桌面助手。
-目錄結構參考 [binbot](https://github.com/deng-weihong/binbot)，詳細規劃見 [plan.md](docs/plan.md)。
+這個 repo 是專案入口：放規劃、coding style、開發歷程和圖片。程式、硬體和機構設計放在[各自的 repo](#repo-清單)。詳細規劃見 [plan.md](docs/plan.md)。
 
 ## 功能（v1）
 - **天氣顯示**：OpenWeather，提供目前天氣與 5 天預報
@@ -43,19 +43,34 @@ flowchart LR
 | Pi 後端 | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS（HTTP、WebSocket、HTTPS client、UDP） |
 | 桌面端 | C++ / Qt 6 Quick（與 Pi UI 同一套工具鏈），CMake，跨平台系統匣程式 |
 | 模組韌體 | C/C++，STM32C071 |
-| 協定 | WebSocket + JSON（`02_Software_Riserbot/shared/contracts/`） |
+| 協定 | WebSocket + JSON（[riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts)） |
 
-## 目錄
-| 目錄 | 內容 |
+## Repo 清單
+| Repo | 內容 |
 |---|---|
-| `00_Image/` | 渲染圖、實機照片、架構圖 |
-| `01_3D_MD_ME_Riserbot/` | 機構設計（MD：3D 模型／ME：工程圖、材料） |
-| `02_Software_Riserbot/` | `device/`（backend、ui、system）、`desktop/`、`shared/`、`modules/` |
-| `03_Hardware_Riserbot/` | 載板、Hub、電源、pogo 介面、BOM |
-| `docs/` | 規劃、UI 規劃、開發歷程 |
+| [riserbot-docs](https://github.com/the-riser-bot/riserbot-docs) | 本 repo：規劃、UI 規劃、coding style、開發歷程、logo 與圖片 |
+| [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI：QML View + C++ ViewModel |
+| [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd、systemd units、udev 規則、`setup-pi.sh` |
+| [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | 桌面端：系統匣程式、PC 控制與狀態 |
+| [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts) | 協定的 JSON schema，三個程式 repo 共用 |
+| [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) | Pi UI 與桌面端共用的配色、圖示和字型 |
+| [riserbot-hardware](https://github.com/the-riser-bot/riserbot-hardware) | 載板、Hub、電源、pogo 介面、BOM |
+| [riserbot-mechanical](https://github.com/the-riser-bot/riserbot-mechanical) | 機構設計（MD：3D 模型／ME：工程圖、材料） |
+
+程式 repo（frontend、backend、desktop）用到 git submodule，clone 時要加 `--recursive`：
+```bash
+git clone --recursive https://github.com/the-riser-bot/riserbot-frontend.git
+```
+已經 clone 但沒加的話，執行 `git submodule update --init`。
+
+## 圖片
+- [`logo/`](logo/)：RiserBot logo
+- [`renders/`](renders/)：產品渲染圖
+- [`photos/`](photos/)：實機照片
+- [`diagrams/`](diagrams/)：系統架構圖、接線圖
 
 ## 執行環境
-- 官方 Raspberry Pi OS Lite 64-bit（trixie，不需要桌面環境）；開發環境用 [`setup-pi.sh`](02_Software_Riserbot/README.zh-TW.md#pi-開發環境) 設定。正式映像與 OTA 之後由 [rpiota](https://github.com/minexo79/rpiota) 整合
+- 官方 Raspberry Pi OS Lite 64-bit（trixie，不需要桌面環境）；開發環境用 [`setup-pi.sh`](https://github.com/the-riser-bot/riserbot-backend/blob/master/scripts/setup-pi.sh) 設定。正式映像與 OTA 之後由 [rpiota](https://github.com/minexo79/rpiota) 整合
 - 套件：Qt 6（qtbase、qtdeclarative）、`avahi-daemon`；不需要 Wayland compositor
 - 桌面端：Qt 6（C++），Windows 10/11 優先
 
