@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="logo/riserbot-logo.svg" alt="RiserBot logo" width="320">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo/riserbot-logo-dark.svg">
+    <img src="logo/riserbot-logo.svg" alt="RiserBot logo" width="320">
+  </picture>
 </p>
 
 # RiserBot
