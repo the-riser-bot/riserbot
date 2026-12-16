@@ -16,7 +16,7 @@ This repository is the entry point of the project: plan, coding style, history a
 - **Weather**: Open-Meteo, current conditions and 6-day forecast
 - **PC control**: Wake-on-LAN power-on; shutdown, volume, brightness and hotkeys run through the desktop agent
 - **Calendar alerts**: CatToolbox on the PC fetches Google Calendar and Outlook events and pushes them to the Pi
-- **Pomodoro**: focus/break cycles and statistics
+- **Pomodoro**: focus/break cycles
 - **PC status**: CPU/GPU/RAM/disk/network
 - **Language**: Traditional Chinese / English, switched live on both Pi and desktop
 - **Expansion modules**: USB 2.0 hot-plug, identification, DFU update (STM32C071)
@@ -34,7 +34,7 @@ flowchart LR
     subgraph PI["RiserBot (Raspberry Pi OS Lite)"]
         UI["riserbot-frontend<br/>Qt 6 QML (MVVM)"] <-->|"Unix socket + NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
-    DESK["RiserBot.Desktop<br/>C++ / Qt 6 (Win/Linux/macOS)"] <-->|"WebSocket /ws/agent"| BE
+    DESK["RiserBot.Desktop<br/>C++ / Qt 6 (Windows)"] <-->|"WebSocket /ws/agent"| BE
     BE -->|"WoL"| DESK
     BE --> CLOUD["Open-Meteo"]
     BE <-->|"USB 2.0"| MOD["STM32 expansion module"]
@@ -46,7 +46,7 @@ flowchart LR
 | Pi frontend | Qt 6 Quick: QML views + C++ ViewModels (MVVM), eglfs |
 | Display | An 800×480 panel; the UI is designed at 800×480 and scales proportionally to other sizes |
 | Pi backend | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS (HTTP, WebSocket, HTTPS client, UDP) |
-| Desktop agent | C++ / Qt 6 Quick (same toolchain as the Pi UI), CMake, cross-platform tray app |
+| Desktop agent | C++ / Qt 6 Quick (same toolchain as the Pi UI), CMake, Windows tray app |
 | Module firmware | C/C++, STM32C071 |
 | Protocol | UI ↔ riserbotd: Unix socket + NDJSON; desktop ↔ riserbotd: WebSocket + JSON ([riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts)) |
 

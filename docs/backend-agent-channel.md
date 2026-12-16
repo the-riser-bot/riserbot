@@ -41,7 +41,7 @@ riserbotd 收下桌面端的狀態，轉成 UI 已經看得懂的 `pc.connection
 - 連線進入 `is_draining` / `is_closing` 後，之後的訊息一律忽略：Mongoose 的 `mg_ws_cb` 會把緩衝區內剩下的框繼續交給 handler，否則一個封包可以連猜多個 token，或被拒後的 status 仍被處理。
 - 順序：JSON 與 `type` 檢查 → `proto` ≠ 1 回 `proto_mismatch` → `client` 不符或缺欄位回 `bad_args` → token 不符回 `auth_failed`。這三種回完即斷線。
 - `agent.token` 是空字串時一律 `auth_failed`，並記一行提示 log。log 不得印出任何 token。
-- 單一桌面端：**通過驗證**的新連線才踢掉舊連線；沒通過的連線不影響現有連線。兩台電腦用同一 token 會輪流互踢（配對完成前的已知限制）。
+- 單一桌面端：**通過驗證**的新連線才踢掉舊連線；沒通過的連線不影響現有連線。兩台電腦用同一 token 會輪流互踢（已知限制；token 為手動設定，不做配對）。
 - `agent.token` 經 `config.set` 改變時，中斷目前的桌面端連線，讓它用新 token 重新驗證。
 - 未通過 `hello` 就送其他訊息：`not_ready`。已通過後再送 `hello`：忽略。
 - 單框超過 4096 bytes：`too_large` 後斷線。也要限制 `c->recv.len`，避免未驗證的對方灌大量資料。

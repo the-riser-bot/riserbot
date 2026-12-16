@@ -27,7 +27,7 @@ flowchart LR
 |---|---|
 | riserbot-frontend | Qt 6 Quick，QML View + C++ ViewModel（MVVM），eglfs |
 | riserbotd | C + Mongoose |
-| 桌面端 | C++ / Qt 6 Quick（與 Pi UI 同一套工具鏈與 MVVM 做法），CMake，Windows → Linux → macOS |
+| 桌面端 | C++ / Qt 6 Quick（與 Pi UI 同一套工具鏈與 MVVM 做法），CMake，只支援 Windows |
 | 模組韌體 | C/C++，STM32C071 |
 | 協定 | UI ↔ riserbotd：本機 Unix domain socket + NDJSON；桌面端 ↔ riserbotd：WebSocket + JSON；schema 放在 [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts) |
 
@@ -50,12 +50,12 @@ flowchart LR
 ### 3.2 riserbotd
 | 模組 | 職責 |
 |---|---|
-| http | REST（給桌面端）：`/api/config`（已實作）、`/api/status`、`/api/pair`（未做） |
+| http | REST（給桌面端）：`/api/config`（已實作）、`/api/status`（未做） |
 | ipc_frontend | 本機 Unix socket 伺服器：推送狀態給 UI、接收 UI 的操作（見下方 IPC） |
-| ws_agent | 桌面端 token 驗證、狀態轉成 `pc.*`、heartbeat、控制指令轉送與 `levels`／`launcher.catalog` 回報（已實作）；配對未做 |
+| ws_agent | 桌面端 token 驗證、狀態轉成 `pc.*`、heartbeat、控制指令轉送與 `levels`／`launcher.catalog` 回報（已實作） |
 | weather | 定時呼叫 Open-Meteo、快取結果 |
 | calendar | 接收桌面端（CatToolbox）推來的行程、快取、推給 UI；提醒由 UI 判斷 |
-| pomodoro | 狀態機、計時（已實作）；SQLite 統計未做 |
+| pomodoro | 狀態機、計時（已實作） |
 | wol | 送 magic packet（UDP 廣播，port 9）（未做） |
 | config | 讀寫設定、驗證欄位、遮蔽密鑰 |
 | module_mgr | libudev 熱插拔、termios 序列通訊（未做） |
@@ -89,25 +89,23 @@ flowchart LR
 
 ```
 riserbot-desktop/
-├─ app/                系統匣（QSystemTrayIcon）、Qt Quick 設定視窗、配對、OAuth 授權；View + ViewModel
+├─ app/                系統匣（QSystemTrayIcon）、Qt Quick 設定視窗、OAuth 授權；View + ViewModel
 ├─ agent-core/         靜態庫：QWebSocket 連線與自動重連、協定、指令分派（Model）
 ├─ platform/           純虛擬介面：IVolume、IBrightness、IInput、IPower、ISystemInfo、IAppLauncher
-├─ platform-win/       Windows 實作（Win32 / COM）
-├─ platform-linux/
-└─ platform-macos/
+└─ platform-win/       Windows 實作（Win32 / COM）
 ```
 
 - 一個 CMake 專案，各平台目錄只在對應 OS 上編譯；`agent-core` 與 `app` 不含平台 API，只依賴 `platform/` 介面
 - 與 Pi 端統一：同樣 Qt 6、CMake、MVVM（`Q_PROPERTY` + `Q_INVOKABLE`）、`qsTr()` + `.ts`，ViewModel 與 WebSocket 客戶端寫法可互相參考
 - 開發：PC 上用 Qt Creator 建置，對 mock riserbotd 連線；Qt 以 LGPL 動態連結，散布前確認授權義務
 
-| 功能 | Windows | Linux | macOS |
-|---|---|---|---|
-| 音量、麥克風 | Core Audio | `wpctl` / `pactl` | CoreAudio |
-| 亮度 | DDC/CI（dxva2）、筆電 WMI | `ddcutil`、`/sys/class/backlight` | 內建螢幕；外接 DDC 有限 |
-| 快捷鍵 | SendInput | X11 XTest；Wayland 用 uinput | CGEvent（需「輔助使用」權限） |
-| 關機、睡眠 | `shutdown`、SetSuspendState | `systemctl` | `pmset` |
-| 硬體狀態 | PDH（CPU、RAM、磁碟、網路）、NVML（NVIDIA GPU）；CPU 溫度與 AMD／Intel GPU **待決**（見下） | `/proc`、`/sys/class/hwmon` | 基本資訊 |
+| 功能 | Windows |
+|---|---|
+| 音量、麥克風 | Core Audio |
+| 亮度 | DDC/CI（dxva2）、筆電 WMI |
+| 快捷鍵 | SendInput |
+| 關機、睡眠 | `shutdown`、SetSuspendState |
+| 硬體狀態 | PDH（CPU、RAM、磁碟、網路）、NVML（NVIDIA GPU）；CPU 溫度與 AMD／Intel GPU **待決**（見下） |
 
 > **待決：Windows 的溫度讀取。** 原規劃的 LibreHardwareMonitorLib 是 .NET 函式庫，C++ 不能直接用。候選：① 溫度以內建 WMI／ACPI thermal zone 取得（精度差，部分主機板讀不到）；② 隨附 LibreHardwareMonitor 當獨立程式並以其本機 JSON 介面取值（要管理員權限、多一個執行檔）；③ 自行整合 PawnIO／WinRing0 類驅動（工作量大、驅動簽章與授權風險）。M2 先用 ①，並在 status 中允許溫度欄位為 null；最終方案待實測後記入 history.md。
 
@@ -116,10 +114,7 @@ sequenceDiagram
     participant D as 桌面端
     participant P as riserbotd
     participant S as Pi 螢幕
-    D->>P: POST /api/pair/request {device_name}
-    P->>S: 顯示 6 位數配對碼
-    D->>P: POST /api/pair/confirm {code}
-    P-->>D: {agent_token}
+    Note over D,S: agent.token 由使用者手動設定（Pi「設定 > 電腦」與桌面端填同一組）
     D->>P: WS /ws/agent（帶 agent_token）
     loop 每秒
         D->>P: status {cpu, gpu, ram, disk, net}
@@ -243,11 +238,11 @@ sequenceDiagram
 - **清單與真實路徑只存在桌面端**（`%APPDATA%/RiserBot/riserbot-desktop/launcher.json`，第一次執行會寫入範例；可在桌面端「快速啟動」頁編輯，也仍可手動改檔，外部修改會被偵測並重新發布。`.lnk`／URI 啟動與設定頁已實作，**實際啟動結果尚無 Windows 實機紀錄**；系統匣選單尚未做）：桌面端只把 `{id, name, icon}` 發布給 Pi，Pi 只回傳 `id`。Pi 被入侵也無法叫 PC 執行任意指令
 - 桌面端「快速開啟」設定頁（Qt Quick）：
   - 預設範本：計算機、記事本、Steam、Discord、Spotify（瀏覽器尚未做），依系統偵測（檔案、PATH 或 URI scheme 登錄）是否已安裝，一鍵加入
-  - 自訂：選檔案（`.exe` / `.lnk` / macOS `.app` / Linux `.desktop`）或輸入 URI（`steam://open/main`），可設引數、顯示名稱、圖示（從 `icons/` 挑，同 Pi 用的 SVG 名稱）
+  - 自訂：選檔案（`.exe` / `.lnk`）或輸入 URI（`steam://open/main`），可設引數、顯示名稱、圖示（從 `icons/` 挑，同 Pi 用的 SVG 名稱）
   - 上移／下移按鈕排序（不做拖曳）、刪除；上限 24 個；變更後立即寫檔並送出 `launcher.catalog`
   - 「立即測試」按鈕，讓使用者確認路徑正確
 - 桌面端系統匣選單也列出同一份清單，PC 前也能一鍵開啟（與 Pi 共用）
-- 啟動方式：Windows `ShellExecuteW`（支援 URI 與 `.lnk`）；Linux `gtk-launch` / `xdg-open`；macOS `open -a`。已在執行的程式由系統決定是否帶到前景
+- 啟動方式：Windows `ShellExecuteW`（支援 URI 與 `.lnk`）。已在執行的程式由系統決定是否帶到前景
 - 只啟動清單內的項目；未知 `id` 回 `unknown_id`；桌面端離線時 Pi 不顯示這頁的可點狀態
 - 訊息見 `riserbot-contracts` 的 `launcher.schema.json`
 
@@ -296,7 +291,6 @@ flowchart LR
     M1 --> M4["M4 天氣"]
     M2 --> M5["M5 日曆"]
     M1 --> M6["M6 模組框架"]
-    M2 --> M7["M7 桌面端 Linux / macOS"]
     M3 --> M8["M8 硬體整合"]
     M4 --> M8
     M5 --> M8
@@ -309,12 +303,11 @@ flowchart LR
 |---|---|
 | M0 | DSI 螢幕與觸控正常，開機自動以 eglfs 啟動 QML 測試畫面 |
 | M1 | UI 與 riserbotd 經 Unix socket 雙向溝通（含重連與快照），UI 的 `config.snapshot/set` 與桌面端的 `/api/config` 都可讀寫，番茄鐘可用，中英文可即時切換 |
-| M2 | Windows 桌面端完成配對，狀態即時更新，音量、亮度、快捷鍵、關機、快速開啟應用程式可用 |
+| M2 | Windows 桌面端以手動設定的 token 連上，狀態即時更新，音量、亮度、快捷鍵、關機、快速開啟應用程式可用 |
 | M3 | PC 關機狀態下可從 RiserBot 開機 |
 | M4 | 顯示目前天氣與預報，斷網時顯示快取 |
 | M5 | CatToolbox 推來的 Google 與 Outlook 行程顯示並提醒，PC 關機時仍顯示最後一次的清單 |
 | M6 | Nucleo-C071 插拔可識別、可下指令、可 DFU 更新 |
-| M7 | Linux 桌面端完整，macOS 基本可用 |
 | M8 | 裝進增高架後全部功能正常 |
 | M9 | Pi 上可掃描、連接開放與加密網路、顯示密碼錯誤、忘記網路，重開機自動重連 |
 
@@ -323,7 +316,7 @@ flowchart LR
 
 已決：TLS 用 mbedTLS、模組 MCU 用 STM32C071、UI 與 riserbotd 用本機 Unix socket + NDJSON（2026-11-23）；螢幕 800×480 DSI（2026-11-26）。
 
-桌面端通道（`/ws/agent`）協定見 `riserbot-contracts` 的 `agent.schema.json`。目前以預先共用的 token（`agent.token`）驗證、監聽 8000 埠，§4 的配對碼尚未實作；riserbotd 端已實作（2026-12-10，預設 `http://0.0.0.0:8000`，`RISERBOT_AGENT_URL` 可改；細節與驗證見 [backend-agent-channel.md](backend-agent-channel.md)）。REST 目前只有 `GET／POST /api/config`，以 `Authorization: Bearer <agent.token>` 驗證，且不允許經 REST 改 `agent.token`（要改就在 Pi 的「設定 > 電腦」或停掉 riserbotd 後改 `config.json`）；`/api/status`、`/api/pair` 未做。通道未加密，只適合可信區網。
+桌面端通道（`/ws/agent`）協定見 `riserbot-contracts` 的 `agent.schema.json`。目前以預先共用的 token（`agent.token`）驗證、監聽 8000 埠，不做配對碼；riserbotd 端已實作（2026-12-10，預設 `http://0.0.0.0:8000`，`RISERBOT_AGENT_URL` 可改；細節與驗證見 [backend-agent-channel.md](backend-agent-channel.md)）。REST 目前只有 `GET／POST /api/config`，以 `Authorization: Bearer <agent.token>` 驗證，且不允許經 REST 改 `agent.token`（要改就在 Pi 的「設定 > 電腦」或停掉 riserbotd 後改 `config.json`）；`/api/status` 未做。通道未加密，只適合可信區網。
 
 ## 參考
 - Qt for Embedded Linux：https://doc.qt.io/qt-6/embedded-linux.html

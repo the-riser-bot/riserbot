@@ -125,6 +125,7 @@
 | 2026-12-16 | 日曆 Pi 端（M5）：riserbotd 新增 `calendar` 模組，接收 CatToolbox 經 `/ws/agent` 推的 `calendar.events`，快取於設定檔旁的 `calendar-cache.json`；設定頁的日曆帳號改為唯讀。前端版本 0.5.0。起因：CatToolbox 抓到行程但 riserbotd 回 `bad_type` | WSL：backend ctest 13/13、frontend ctest 2/2、aarch64 交叉編譯成功；PC 上真 riserbotd + 真 UI 推 9 筆行程，首頁、日曆頁、設定頁顯示正確。未驗證：真的 CatToolbox 連線、Pi 實機 |
 | 2026-12-16 | 前後端版本改為 `X.Y.Z+<commit>`（工作目錄有改動時加 `-dirty`），關於頁顯示後端版本；UI 版本經 riserbotd 以 `ui.info` 轉給 CatToolbox；下拉面板移除送出／收到次數與最後收到時間 | WSL：backend ctest 13/13、frontend ctest 2/2；PC 上真 riserbotd + 真 UI，關於頁顯示後端版本、假 agent 收到 `ui.info`。未驗證：交叉編譯、Pi 實機、真的 CatToolbox 連線 |
 | 2026-12-16 | 電腦頁移除中央 CPU 溫度顯示（`PcDial`） | PC mock（WSL）：電腦頁截圖、frontend ctest 2/2。未驗證：Pi 實機 |
+| 2026-12-16 | 縮減範圍：不做桌面端配對碼（維持手動設定 `agent.token`）、不做番茄鐘統計（SQLite）、不做 Linux／macOS 桌面端（移除 M7，編號保留不重排） | 只改文件，沒有程式變更 |
 
 ## 下一步
 

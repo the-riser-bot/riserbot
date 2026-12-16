@@ -16,7 +16,7 @@
 - **天氣顯示**：Open-Meteo，提供目前天氣與 6 天預報
 - **電腦控制**：Wake-on-LAN 開機；關機、音量、亮度、快捷鍵透過桌面端執行
 - **日曆通知**：PC 上的 CatToolbox 抓取 Google Calendar 與 Outlook 行程後推給 Pi
-- **番茄鐘**：專注、休息循環與統計
+- **番茄鐘**：專注、休息循環
 - **電腦狀態資訊**：CPU/GPU/RAM/磁碟/網路
 - **語言設定**：繁體中文 / English，Pi 與桌面端即時切換
 - **擴充模組管理**：USB 2.0 熱插拔、識別、DFU 更新（STM32C071）
@@ -34,7 +34,7 @@ flowchart LR
     subgraph PI["RiserBot（Raspberry Pi OS Lite）"]
         UI["riserbot-frontend<br/>Qt 6 QML（MVVM）"] <-->|"Unix socket + NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
-    DESK["RiserBot.Desktop<br/>C++ / Qt 6（Win/Linux/macOS）"] <-->|"WebSocket /ws/agent"| BE
+    DESK["RiserBot.Desktop<br/>C++ / Qt 6（Windows）"] <-->|"WebSocket /ws/agent"| BE
     BE -->|"WoL"| DESK
     BE --> CLOUD["Open-Meteo"]
     BE <-->|"USB 2.0"| MOD["STM32 擴充模組"]
@@ -46,7 +46,7 @@ flowchart LR
 | Pi 前端 | Qt 6 Quick：QML View + C++ ViewModel（MVVM），eglfs |
 | 螢幕 | 800×480 螢幕，UI 以 800×480 設計，其他尺寸等比例縮放 |
 | Pi 後端 | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS（HTTP、WebSocket、HTTPS client、UDP） |
-| 桌面端 | C++ / Qt 6 Quick（與 Pi UI 同一套工具鏈），CMake，跨平台系統匣程式 |
+| 桌面端 | C++ / Qt 6 Quick（與 Pi UI 同一套工具鏈），CMake，Windows 系統匣程式 |
 | 模組韌體 | C/C++，STM32C071 |
 | 協定 | UI ↔ riserbotd：Unix socket + NDJSON；桌面端 ↔ riserbotd：WebSocket + JSON（[riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts)） |
 
