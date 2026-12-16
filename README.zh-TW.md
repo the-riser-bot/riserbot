@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="logo/riserbot-logo.svg" alt="RiserBot logo" width="320">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo/riserbot-logo-dark.svg">
+    <img src="logo/riserbot-logo.svg" alt="RiserBot logo" width="320">
+  </picture>
 </p>
 
 # RiserBot
@@ -17,6 +20,8 @@
 - **電腦狀態資訊**：CPU/GPU/RAM/磁碟/網路
 - **語言設定**：繁體中文 / English，Pi 與桌面端即時切換
 - **擴充模組管理**：USB 2.0 熱插拔、識別、DFU 更新（STM32C071）
+- **快速啟動**：在 Pi 上點一下，開啟 PC 上的應用程式
+- **Wi-Fi 設定**：直接在 Pi 的觸控螢幕上掃描與連接
 
 ### 暫緩
 - AI 語音助理（類似絕區零的 Fairy）
@@ -27,7 +32,7 @@
 ```mermaid
 flowchart LR
     subgraph PI["RiserBot（Raspberry Pi OS Lite）"]
-        UI["riserbot-frontend<br/>Qt 6 QML（MVVM）"] <-->|"WebSocket"| BE["riserbotd<br/>C + Mongoose"]
+        UI["riserbot-frontend<br/>Qt 6 QML（MVVM）"] <-->|"Unix socket + NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
     DESK["RiserBot.Desktop<br/>C++ / Qt 6（Win/Linux/macOS）"] <-->|"WebSocket /ws/agent"| BE
     BE -->|"WoL"| DESK
@@ -43,14 +48,15 @@ flowchart LR
 | Pi 後端 | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS（HTTP、WebSocket、HTTPS client、UDP） |
 | 桌面端 | C++ / Qt 6 Quick（與 Pi UI 同一套工具鏈），CMake，跨平台系統匣程式 |
 | 模組韌體 | C/C++，STM32C071 |
-| 協定 | WebSocket + JSON（[riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts)） |
+| 協定 | UI ↔ riserbotd：Unix socket + NDJSON；桌面端 ↔ riserbotd：WebSocket + JSON（[riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts)） |
 
 ## Repo 清單
 | Repo | 內容 |
 |---|---|
 | [riserbot](https://github.com/the-riser-bot/riserbot) | 本 repo：規劃、UI 規劃、coding style、開發歷程、logo 與圖片 |
 | [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI：QML View + C++ ViewModel |
-| [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd、systemd units、udev 規則 |
+| [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd、udev 與 polkit 規則 |
+| [riserbot-device](https://github.com/the-riser-bot/riserbot-device) | Pi 環境設定（在 PC 執行）、啟動與停止腳本（在 Pi 上執行） |
 | [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | 桌面端：系統匣程式、PC 控制與狀態 |
 | [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts) | 協定的 JSON schema，三個程式 repo 共用 |
 | [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) | Pi UI 與桌面端共用的配色、圖示和字型 |
@@ -75,4 +81,11 @@ git clone --recursive https://github.com/the-riser-bot/riserbot-frontend.git
 - 桌面端：Qt 6（C++），Windows 10/11 優先
 
 ## 開發進度
-里程碑（M0–M8）見 [plan.md](docs/plan.md) 第 6 節，目前進度見 [history.md](docs/history.md)。
+| 功能 | 狀態 |
+|---|---|
+| 番茄鐘、Wi-Fi 設定、語言切換 | 可用 |
+| 電腦控制、電腦狀態、快速啟動 | 已實作（Windows 桌面端），完整的實機聯調還沒做完 |
+| 天氣、日曆、擴充模組 | 只有畫面（假資料），後端未做 |
+| Wake-on-LAN 開機 | 未做 |
+
+里程碑（M0–M9）見 [plan.md](docs/plan.md) 第 6 節，各項驗證狀況見 [history.md](docs/history.md)。
