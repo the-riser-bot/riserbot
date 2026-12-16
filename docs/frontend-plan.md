@@ -62,7 +62,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 | 4 | 其他功能 | 圖示格（排版同應用頁）：天氣、日曆、番茄鐘、設定、除錯記錄；點格子開 App 畫面 |
 
 - **下拉快速面板**（`QuickPanel.qml`；手勢在 `PullDownEdge.qml`／`PullDownSheet.qml`）：從畫面頂端 24px 往下拉開啟，高度為畫面 80%；點面板外或往上拉收起。沒有常駐的頂列。
-  - 最上列：與 riserbotd 的連線狀態、送出／收到次數、最後收到時間；右側是 IP、日期時間、設定齒輪。
+  - 最上列：與 riserbotd 的連線狀態；右側是 IP、日期時間、設定齒輪。
   - Pi 背光滑桿（拖曳時即時生效）。
   - 左卡六顆按鈕：網路（開設定 > 網路）、深色模式、夜間減光、PC 電源、首頁、靜音。
   - 右卡 PC 音量、麥克風、螢幕亮度滑桿（PC 離線時停用，放開才送值）。
