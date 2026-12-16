@@ -87,7 +87,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 
 - **主題**（`qml/theme/Theme.qml`）：外觀 > 模式 暗 / 亮 / 自動（跟系統設定的夜間時段）；主題色 9 色 = 紅橙黃綠藍靛紫 + 白 + 黑，色票 `Theme.swatches`（name + preview），實際角色色來自 `Palette.js`（見上方設計系統）。
 - **字體**（時鐘字型在 `fonts/`，Google Sans Flex 與 Material Symbols 在 `external/ui-common/fonts/`；建置時複製到 exe 旁的 `fonts/`）：內文 Google Sans Flex（OFL 1.1，可變字型；中文 fallback 系統 Noto Sans TC，Pi 需 `apt install fonts-noto-cjk`）；全部文字（含數字）統一用此字型；圖示 Material Symbols Rounded（Apache 2.0，靜態子集 `MaterialSymbolsRounded.ttf`）。授權檔在 `external/ui-common/fonts/licenses/`。首頁時鐘另有 5 種字體（`Theme.clockFonts`）：Google Sans Flex、TRS Million（LCD 點矩陣，像素點陣風，CC0，檔案 `TRSMillion-Regular.otf`）、Press Start 2P、Aldrich、Bungee，皆 OFL 1.1（TRS Million 是 CC0），授權檔在 `fonts/licenses/`。全部使用標準字重。
-- **全螢幕排版與換頁**：頁面填滿 800×480（底部讓出指示點 `Theme.dotsH`），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮。已移除頂端狀態列（時鐘日期、Wi-Fi／LAN、PC 狀態圖示），首頁的時鐘卡仍顯示時間，網路設定從下拉快速面板或「其他功能 > 設定 > 網路」進入、電腦頁從換頁進入。頁面由 `LoopPages.qml` 承載，左右滑動切頁並循環（最後一頁往左滑接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁）。`QuickMenu.qml`（PC 電源選單：開機 / 關機 / 重新啟動 / 睡眠 / 登出 / 鎖定；關機、重新啟動、睡眠、登出依「確認電源操作」先確認）由首頁、電腦頁、應用頁的電源磚與下拉快速面板（`PowerTile.qml`，即 `TileButton`；PC 離線時仍可按，用來開機）開啟，是置中的 M3 對話框，背景變暗（scrim 50%）。
+- **全螢幕排版與換頁**：頁面填滿 800×480（底部讓出指示點 `Theme.dotsH`），各頁自行以 `Theme.insetTop`／`insetBottom` 內縮。已移除頂端狀態列（時鐘日期、Wi-Fi／LAN、PC 狀態圖示），首頁的時鐘卡仍顯示時間，網路設定從下拉快速面板或「其他功能 > 設定 > 網路」進入、電腦頁從換頁進入。頁面由 `LoopPages.qml` 承載，左右滑動切頁並循環（最後一頁往左滑接回第一頁，放手後 260ms OutCubic 吸附，輕撥最多跨一頁）。`QuickMenu.qml`（PC 電源選單：關機 / 重新啟動 / 睡眠 / 登出 / 鎖定；關機、重新啟動、睡眠、登出依「確認電源操作」先確認）由首頁、電腦頁、應用頁的電源磚與下拉快速面板（`PowerTile.qml`，即 `TileButton`）開啟，是置中的 M3 對話框，背景變暗（scrim 50%）。
 - **圖示**：`Icon.qml` 只負責顯示，頁面寫 `name: "home"`；名稱對 Material Symbols 的對照在 `riserbot-ui-common` 的 `scripts/icons.json`，由同 repo 的 `scripts/gen_icons.py` 產生字型子集 `fonts/MaterialSymbolsRounded.ttf` 與字元表 `qml/IconGlyphs.js`。`wifi-0..3` 對應 `wifi_off` / `network_wifi_1_bar` / `network_wifi_2_bar` / `wifi`，`lan` 為有線。要加圖示：在 `icons.json` 加一行，重新下載來源字型（Apache 2.0，github.com/google/material-design-icons `variablefont/`，放 `build/_dl/`，不進版控）後執行腳本，提交產物，再更新各端的 submodule。
 - **多語系**：QML 字串用英文 `qsTr()`；zh_TW 由 `i18n/riserbot_zh_TW.ts` → `.qm`（編進資源）。新增字串後 `lupdate qml -ts i18n/riserbot_zh_TW.ts`、補翻譯、重新建置。日期時間用 `QLocale`。
 
@@ -111,8 +111,8 @@ riserbot-frontend/
 | 五頁、App 畫面（含除錯記錄）、下拉快速面板、浮層、設定、主題、多語系、mock 後端 | 完成（PC 驗證；12-11 的下拉面板調整與首頁改版沒有 Pi 實機紀錄） |
 | Material 3 外觀（色彩、元件、圖示、彈窗） | 完成（PC mock 以 `scripts/check.sh` 截圖矩陣與 lint 驗證；Pi 實機未驗證） |
 | 首頁時鐘（5 字體，只有橫排，`ClockWeatherCard`）、設定 > 外觀 > 時鐘 | 完成（PC mock 以 `scripts/check.sh` 截圖矩陣驗證；Pi 實機未驗證） |
-| 設定項「只存值、尚無實際效果」 | `calendar.sync`（同步間隔由 CatToolbox 決定）、`pc.mac / wakeRetries / wakeTimeout` |
-| 電腦控制指令 | 已經 riserbotd 轉給桌面端；開機（`pc.wake`，WoL）未做 |
+| 設定項「只存值、尚無實際效果」 | `calendar.sync`（同步間隔由 CatToolbox 決定） |
+| 電腦控制指令 | 已經 riserbotd 轉給桌面端；開機未做（改走 PCIe，見 plan.md F2），UI 目前沒有開機按鈕 |
 | Pi 實機（800×480 DSI 螢幕、觸控） | 顯示與觸控、Wi-Fi 設定、背光寫入已在 CM4 驗證（CM4 接 DSI0 時需 `dtoverlay=vc4-kms-dsi-7inch,dsi0`）；效能與觸控手勢未系統性驗證 |
 | `RiserbotClient`（QLocalSocket） | 已實作，Pi 實機連過 riserbotd |
 | 交叉編譯 aarch64 | `deploy.sh --cross`，Pi 實機跑過 |

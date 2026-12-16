@@ -14,7 +14,7 @@ This repository is the entry point of the project: plan, coding style, history a
 
 ## Features (v1)
 - **Weather**: Open-Meteo, current conditions and 6-day forecast
-- **PC control**: Wake-on-LAN power-on; shutdown, volume, brightness and hotkeys run through the desktop agent
+- **PC control**: power-on through a PCIe card (planned); shutdown, volume, brightness and hotkeys run through the desktop agent
 - **Calendar alerts**: CatToolbox on the PC fetches Google Calendar and Outlook events and pushes them to the Pi
 - **Pomodoro**: focus/break cycles
 - **PC status**: CPU/GPU/RAM/disk/network
@@ -35,7 +35,7 @@ flowchart LR
         UI["riserbot-frontend<br/>Qt 6 QML (MVVM)"] <-->|"Unix socket + NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
     DESK["CatToolbox<br/>(Windows)"] <-->|"WebSocket /ws/agent"| BE
-    BE -->|"WoL"| DESK
+    BE -.->|"PCIe power-on (planned)"| DESK
     BE --> CLOUD["Open-Meteo"]
     BE <-->|"USB 2.0"| MOD["STM32 expansion module"]
 ```
@@ -87,6 +87,6 @@ Already cloned without it? Run `git submodule update --init`.
 | PC control, PC status, quick launch | Implemented (Windows agent); end-to-end testing on real hardware is not finished |
 | Weather, calendar | Implemented in riserbotd, verified on PC; not verified on the Pi |
 | Expansion modules | UI only (mock data), no backend yet |
-| Wake-on-LAN power-on | Not started |
+| PCIe power-on | Not started |
 
 See milestones M0–M9 in [plan.md](docs/plan.md) §6 and verification details in [history.md](docs/history.md).

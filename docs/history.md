@@ -9,7 +9,7 @@
 | 功能 | 狀態 | 已驗證 | 還沒做／沒驗證 |
 |---|---|---|---|
 | F1 天氣 | riserbotd 經 HTTPS 抓取、快取、推給 UI | PC；aarch64 為 qemu | 天氣代碼對應（留給貢獻者）、真 API key、Pi 實機 |
-| F2 電腦控制 | 音量、麥克風、亮度、巨集（靜音／截圖／鎖定）、電源指令：UI → riserbotd → 桌面端 | PC；Pi 實機用假桌面端 | WoL 開機（`pc.wake`，M3）、配對碼、巨集自訂；真的 Windows 桌面端連真的 Pi 沒有紀錄 |
+| F2 電腦控制 | 音量、麥克風、亮度、巨集（靜音／截圖／鎖定）、電源指令：UI → riserbotd → 桌面端 | PC；Pi 實機用假桌面端 | PCIe 開機（M3）、配對碼、巨集自訂；真的 Windows 桌面端連真的 Pi 沒有紀錄 |
 | F3 日曆 | 只有 UI（mock 資料） | PC | riserbotd 沒有日曆模組、OAuth 未做 |
 | F4 番茄鐘 | 完成：狀態機在 riserbotd，UI 首頁卡片與設定 | PC | 「今日完成數」只在記憶體，重啟歸零（SQLite 統計未做） |
 | F5 電腦狀態 | CPU／GPU／RAM／磁碟／網速與電腦資訊（`pc.info`） | PC；Pi 實機用假桌面端（不含 `pc.info`） | Windows 溫度讀取（目前送 null） |
@@ -21,7 +21,7 @@
 | 元件 | 現有內容 |
 |---|---|
 | riserbot-frontend | 五個頂層頁、App 畫面（天氣、日曆、設定、番茄鐘設定、除錯記錄）、頂邊下拉快速面板、Wi-Fi 設定與 IP 顯示、在 Pi 上設定桌面端連線 token、`--backend mock\|socket` |
-| riserbotd | UI IPC、設定、番茄鐘、Wi-Fi、背光、桌面端通道 `/ws/agent`、REST `/api/config`。沒有：天氣、日曆、WoL、模組、`/api/status`、`/api/pair`、systemd unit |
+| riserbotd | UI IPC、設定、番茄鐘、Wi-Fi、背光、桌面端通道 `/ws/agent`、REST `/api/config`。沒有：天氣、日曆、PCIe 開機、模組、`/api/status`、`/api/pair`、systemd unit |
 | riserbot-desktop | Windows：連線、狀態回報、控制指令、快速啟動編輯、電腦資訊、除錯頁、狀態列、`deploy.ps1` 打包 zip。Linux／macOS 未做 |
 | riserbot-device | `setup-pi.sh`（在 PC 執行，透過 ssh 設定 Pi）、`start-pi.sh`、`stop-pi.sh`（在 Pi 上執行） |
 | 硬體、機構、模組韌體 | 不在本次整理範圍；模組開發板是獨立專案 `RiserBot-g0mod-dev` |
@@ -128,12 +128,13 @@
 | 2026-12-16 | 縮減範圍：不做桌面端配對碼（維持手動設定 `agent.token`）、不做番茄鐘統計（SQLite）、不做 Linux／macOS 桌面端（移除 M7，編號保留不重排） | 只改文件，沒有程式變更 |
 | 2026-12-16 | 桌面端定為 CatToolbox，取代 `riserbot-desktop`：plan.md §4、F7、F8 改寫為 CatToolbox 要實作的協定；移除瀏覽器快速啟動範本、系統匣選單、REST `/api/status` | 只改文件，沒有程式變更。未驗證：CatToolbox 的電腦控制與快速啟動在實機上的結果 |
 | 2026-12-16 | 裝置端 Wi-Fi 設定（F9／M9）列為完成 | Pi 3A+ 實機可正常運作（貢獻者回報）；CM4 先前已於 12-10 確認 |
+| 2026-12-17 | 開機改用 PCIe 轉接卡（拉低 `WAKE#`），不做 WoL。移除 UI 的開機按鈕、喚醒中狀態與 MAC／重試／等待設定，以及 riserbotd 的 `pc.mac`、`pc.wakeRetries`、`pc.wakeTimeout`；contracts 的 `pc.wake` 與 `waking` 保留給 PCIe 版。做法見 plan.md F2。**取代** 2026-11「電腦開機改用 WoL + 桌面端」的 WoL 部分 | PC（WSL）：riserbotd ctest 13 項、前端 ctest 2 項與 `check.sh` 通過。未驗證：Pi 實機；PCIe 開機本身尚未實作 |
 
 ## 下一步
 
 1. 用 CatToolbox 連 Pi 上的 riserbotd，在觸控螢幕上實測控制指令與快速啟動；同時看 12-11 的新 UI（下拉面板、首頁）。
-2. M3 WoL（`pc.wake`）：riserbotd 尚無對應模組。
+2. M3 PCIe 開機：先在目標主機板驗證 S5 時拉低 `WAKE#` 能開機，再做轉接卡與軟體（plan.md F2）。
 3. systemd unit（`riserbot-frontend.service`、`riserbotd.service`）還沒寫，M0「開機自動啟動」因此未完成。
 4. `riserbot-device` 和 `riserbot-backend` 的 `system/` 規則檔重複，決定要留哪一份。
 
-riserbotd 目前「只存值、尚無效果」：`pc.mac`／`pc.wakeRetries`／`pc.wakeTimeout`、`locale`（只存與廣播 `config.changed`）。`config.json` 的 `agent.token` 以明文存於權限 600 的檔案。
+riserbotd 目前「只存值、尚無效果」：`locale`（只存與廣播 `config.changed`）。`config.json` 的 `agent.token` 以明文存於權限 600 的檔案。

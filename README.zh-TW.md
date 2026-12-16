@@ -14,7 +14,7 @@
 
 ## 功能（v1）
 - **天氣顯示**：Open-Meteo，提供目前天氣與 6 天預報
-- **電腦控制**：Wake-on-LAN 開機；關機、音量、亮度、快捷鍵透過桌面端執行
+- **電腦控制**：PCIe 轉接卡開機（規劃中）；關機、音量、亮度、快捷鍵透過桌面端執行
 - **日曆通知**：PC 上的 CatToolbox 抓取 Google Calendar 與 Outlook 行程後推給 Pi
 - **番茄鐘**：專注、休息循環
 - **電腦狀態資訊**：CPU/GPU/RAM/磁碟/網路
@@ -35,7 +35,7 @@ flowchart LR
         UI["riserbot-frontend<br/>Qt 6 QML（MVVM）"] <-->|"Unix socket + NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
     DESK["CatToolbox<br/>（Windows）"] <-->|"WebSocket /ws/agent"| BE
-    BE -->|"WoL"| DESK
+    BE -.->|"PCIe 開機（規劃中）"| DESK
     BE --> CLOUD["Open-Meteo"]
     BE <-->|"USB 2.0"| MOD["STM32 擴充模組"]
 ```
@@ -87,6 +87,6 @@ git clone --recursive https://github.com/the-riser-bot/riserbot-frontend.git
 | 電腦控制、電腦狀態、快速啟動 | 已實作（Windows 桌面端），完整的實機聯調還沒做完 |
 | 天氣、日曆 | riserbotd 已實作，PC 上驗證過；Pi 實機未驗證 |
 | 擴充模組 | 只有畫面（假資料），後端未做 |
-| Wake-on-LAN 開機 | 未做 |
+| PCIe 開機 | 未做 |
 
 里程碑（M0–M9）見 [plan.md](docs/plan.md) 第 6 節，各項驗證狀況見 [history.md](docs/history.md)。

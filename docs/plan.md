@@ -18,7 +18,7 @@ flowchart LR
         UI["riserbot-frontend<br/>Qt 6 QML"] <-->|"Unix socket<br/>NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
     DESK["桌面端<br/>CatToolbox（Windows）"] <-->|"ws /ws/agent<br/>REST /api/*"| BE
-    BE -->|"WoL"| DESK
+    BE -.->|"PCIe 開機（規劃中）"| DESK
     BE --> CLOUD["Open-Meteo"]
     BE <-->|"USB 2.0 CDC"| MOD["STM32 模組"]
 ```
@@ -56,7 +56,7 @@ flowchart LR
 | weather | 定時呼叫 Open-Meteo、快取結果 |
 | calendar | 接收桌面端（CatToolbox）推來的行程、快取、推給 UI；提醒由 UI 判斷 |
 | pomodoro | 狀態機、計時（已實作） |
-| wol | 送 magic packet（UDP 廣播，port 9）（未做） |
+| power_on | 觸發 PCIe 開機訊號、等待桌面端連上（F2）（未做） |
 | config | 讀寫設定、驗證欄位、遮蔽密鑰 |
 | module_mgr | libudev 熱插拔、termios 序列通訊（未做） |
 | net | 以 `nmcli` 回報網路狀態、掃描、連接、忘記 Wi-Fi（F9） |
@@ -122,22 +122,51 @@ sequenceDiagram
 - 設定：經緯度（不需 API key；免費 API 限非商業用途，資料 CC BY 4.0 需署名）
 
 ### F2 電腦控制
-- 開機：Pi 發送 WoL（需要 PC 的 MAC 與廣播位址）
+- 開機：Pi 經 PCIe 轉接卡喚醒 PC，見下方「PCIe 開機」（**尚未實作**，UI 目前沒有開機按鈕）
 - 關機／睡眠／重開機、音量、麥克風音量與靜音、亮度、快捷鍵：桌面端執行；關機類動作要在 Pi 上二次確認；快捷鍵巨集目前是 riserbotd 內建的表（`mute`＝音量靜音鍵、`screenshot`＝Win+PrintScreen、`lock`＝鎖定），改成可在 Pi 設定中自訂尚未做。實作：UI 的 `pc.*` 經 riserbotd 檢查參數後轉成 `agent.schema.json` 的 `power`／`volume`／`brightness`／`mic`／`micMute`／`keys`／`app.launch` 送給桌面端；桌面端每秒回報 `levels`（有變才送），指令執行後立刻回報。亮度走 DDC/CI（外接螢幕），筆電內建螢幕尚未支援（會回報 0）
 - 開機狀態：以桌面端連線與 heartbeat 判斷，離線時輔以 ICMP ping
-- WoL 前置條件：BIOS 與網卡開啟 WoL、Windows 關閉「快速啟動」、建議有線網路
+
+#### PCIe 開機
+不走 Wake-on-LAN（2026-12-17 決定）。在 PC 的 PCIe 插槽插一張轉接卡，由 Pi 控制它拉低插槽的 `WAKE#`，讓主機板當成 PCIe 裝置要求喚醒。
+
+```mermaid
+flowchart LR
+    subgraph PI["RiserBot"]
+        UI["開機按鈕"] -->|"pc.wake"| BE["riserbotd"]
+        BE -->|"libgpiod"| IO["GPIO"]
+    end
+    subgraph PC["PC"]
+        CARD["PCIe 轉接卡<br/>光耦 + open-drain"] -->|"WAKE#（B11）拉低"| MB["主機板 PME 邏輯"]
+        MB --> ON["S3 / S4 / S5 → S0"]
+    end
+    IO -->|"兩芯線"| CARD
+```
+
+- **硬體**：GPIO 經光耦隔離（Pi 與 PC 不共地），輸出端以 open-drain 把 `WAKE#`（插槽 B11，低電位有效）拉到地，平時為高阻抗，不主動輸出高電位。卡上待機時可用的電源是 `3.3Vaux`（B10）
+- **riserbotd**：收到 `pc.wake` 後送一個固定寬度的脈衝（用 libgpiod），推 `pc.connection` 的 `waking: true`；桌面端連上或逾時就回 `waking: false`。`pc.wake` 與 `waking` 沿用 `pc.schema.json` 現有定義
+- **UI**：恢復電源選單的「開機」、喚醒中狀態與失敗提示
+- **PC 端前置條件**：BIOS 開啟 PCIe／PME 喚醒、關閉 ErP（否則 S5 時沒有待機電源）；Windows 建議關閉「快速啟動」
 
 ```mermaid
 flowchart TD
     A["按下開機"] --> B{"桌面端在線?"}
     B -->|是| Z["已開機"]
-    B -->|否| C["送出 WoL"]
-    C --> D{"90 秒內連上?"}
+    B -->|否| C["GPIO 送出脈衝<br/>waking: true"]
+    C --> D{"時限內桌面端連上?"}
     D -->|是| Z
-    D -->|否| E{"重試未滿 3 次?"}
-    E -->|是| C
-    E -->|否| F["開機失敗<br/>檢查 BIOS WoL / 有線網路"]
+    D -->|否| F["開機失敗<br/>檢查 BIOS PME / ErP / 接線"]
 ```
+
+實作順序：
+1. **先驗證可行性**：在目標主機板上，S5 狀態下手動把 `WAKE#` 短暫拉低，確認會開機。部分主機板在 S5 只接受已列舉且開啟 PME 的裝置所發的 `WAKE#`，這一步不過就要換方案（備案：同一張卡改接前面板 `PWR_SW` 針腳，等同按電源鍵）
+2. 畫轉接卡、打樣
+3. riserbotd `power_on` 模組（GPIO 可替換成假的，在 PC 上測）
+4. UI 按鈕與狀態
+5. 實機驗證 S3、S4、S5
+
+待決：使用哪一支 GPIO、脈衝寬度、等待時限、是否失敗重試、Pi 與卡之間的接頭。
+
+- 開機狀態：以桌面端連線與 heartbeat 判斷，離線時輔以 ICMP ping
 
 ### F3 日曆通知（由 CatToolbox 抓取）
 CatToolbox（Windows）負責 OAuth 登入、抓 Google Calendar 與 Outlook、合併未來 7 天的行程，經 `/ws/agent` 以 `calendar.events` 分批推給 riserbotd（格式見 `agent.schema.json`）。riserbotd 驗證、快取並推給 UI；提醒在事件前 N 分鐘由 UI 跳出。token 與 client secret 不送到 Pi。PC 關機期間沒有新行程，Pi 繼續顯示最後一次收到的清單。
@@ -163,7 +192,7 @@ stateDiagram-v2
 ### F5 電腦狀態資訊
 - 桌面端每秒回報 CPU/GPU 負載與溫度、RAM 與磁碟（各回報已用與總量 GB；磁碟為所有磁碟加總）、網路速率
 - RAM、磁碟以「已用 / 總量」顯示，單位 GB；總量超過 128 GB 時兩者改用 TB（1 TB = 1024 GB）。UI 端欄位已在 `pc.schema.json` 草稿定義（`ramUsedGB`/`ramTotalGB`/`diskUsedGB`/`diskTotalGB`）；桌面端回報用的是 `agent.schema.json` 的 `status`
-- UI 保留最近 60 秒畫 sparkline；離線時顯示開機按鈕
+- UI 保留最近 60 秒畫 sparkline；離線時顯示「電腦已關機」（開機按鈕等 PCIe 開機做完再加回）
 
 ### F6 擴充模組管理（USB 2.0）
 - 模組數量不限（USB 可接多個）；每個模組由 module_mgr 給一個字串 `id`（例如 USB 埠路徑或序號），插著期間保持不變。UI 的 `ModuleListModel` 只列已連接的模組，協定在 `module.schema.json` 草稿以 `id` 定位
@@ -297,7 +326,7 @@ flowchart LR
 flowchart LR
     M0["M0 環境"] --> M1["M1 骨架 + 番茄鐘 + 多語系"]
     M1 --> M2["M2 桌面端 Windows"]
-    M2 --> M3["M3 WoL"]
+    M2 --> M3["M3 PCIe 開機"]
     M1 --> M4["M4 天氣"]
     M2 --> M5["M5 日曆"]
     M1 --> M6["M6 模組框架"]
@@ -318,7 +347,7 @@ flowchart LR
 | M0 | DSI 螢幕與觸控正常，開機自動以 eglfs 啟動 QML 測試畫面 |
 | M1 | UI 與 riserbotd 經 Unix socket 雙向溝通（含重連與快照），UI 的 `config.snapshot/set` 與桌面端的 `/api/config` 都可讀寫，番茄鐘可用，中英文可即時切換 |
 | M2 | Windows 桌面端以手動設定的 token 連上，狀態即時更新，音量、亮度、快捷鍵、關機、快速開啟應用程式可用 |
-| M3 | PC 關機狀態下可從 RiserBot 開機 |
+| M3 | PC 關機狀態下可從 RiserBot 經 PCIe 轉接卡開機 |
 | M4 | 顯示目前天氣與預報，斷網時顯示快取 |
 | M5 | CatToolbox 推來的 Google 與 Outlook 行程顯示並提醒，PC 關機時仍顯示最後一次的清單 |
 | M6 | Nucleo-C071 插拔可識別、可下指令、可 DFU 更新 |
