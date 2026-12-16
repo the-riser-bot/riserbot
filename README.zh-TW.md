@@ -13,9 +13,9 @@
 這個 repo 是專案入口：放規劃、coding style、開發歷程和圖片。程式、硬體和機構設計放在[各自的 repo](#repo-清單)。詳細規劃見 [plan.md](docs/plan.md)。
 
 ## 功能（v1）
-- **天氣顯示**：OpenWeather，提供目前天氣與 5 天預報
+- **天氣顯示**：Open-Meteo，提供目前天氣與 6 天預報
 - **電腦控制**：Wake-on-LAN 開機；關機、音量、亮度、快捷鍵透過桌面端執行
-- **日曆通知**：Pi 直接串接 Google Calendar API（OAuth 2.0 網頁應用程式）與 Microsoft Graph（device code flow）
+- **日曆通知**：PC 上的 CatToolbox 抓取 Google Calendar 與 Outlook 行程後推給 Pi
 - **番茄鐘**：專注、休息循環與統計
 - **電腦狀態資訊**：CPU/GPU/RAM/磁碟/網路
 - **語言設定**：繁體中文 / English，Pi 與桌面端即時切換
@@ -36,7 +36,7 @@ flowchart LR
     end
     DESK["RiserBot.Desktop<br/>C++ / Qt 6（Win/Linux/macOS）"] <-->|"WebSocket /ws/agent"| BE
     BE -->|"WoL"| DESK
-    BE --> CLOUD["OpenWeather<br/>Google / MS Graph"]
+    BE --> CLOUD["Open-Meteo"]
     BE <-->|"USB 2.0"| MOD["STM32 擴充模組"]
 ```
 
@@ -85,7 +85,8 @@ git clone --recursive https://github.com/the-riser-bot/riserbot-frontend.git
 |---|---|
 | 番茄鐘、Wi-Fi 設定、語言切換 | 可用 |
 | 電腦控制、電腦狀態、快速啟動 | 已實作（Windows 桌面端），完整的實機聯調還沒做完 |
-| 天氣、日曆、擴充模組 | 只有畫面（假資料），後端未做 |
+| 天氣、日曆 | riserbotd 已實作，PC 上驗證過；Pi 實機未驗證 |
+| 擴充模組 | 只有畫面（假資料），後端未做 |
 | Wake-on-LAN 開機 | 未做 |
 
 里程碑（M0–M9）見 [plan.md](docs/plan.md) 第 6 節，各項驗證狀況見 [history.md](docs/history.md)。

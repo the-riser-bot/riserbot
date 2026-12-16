@@ -13,9 +13,9 @@ A monitor-riser desktop assistant built around a Raspberry Pi CM4.
 This repository is the entry point of the project: plan, coding style, history and images. The code, hardware and mechanical design live in [their own repositories](#repositories). See [plan.md](docs/plan.md) for the full plan.
 
 ## Features (v1)
-- **Weather**: OpenWeather, current conditions and 5-day forecast
+- **Weather**: Open-Meteo, current conditions and 6-day forecast
 - **PC control**: Wake-on-LAN power-on; shutdown, volume, brightness and hotkeys run through the desktop agent
-- **Calendar alerts**: the Pi talks directly to Google Calendar API (OAuth 2.0 web app) and Microsoft Graph (device code flow)
+- **Calendar alerts**: CatToolbox on the PC fetches Google Calendar and Outlook events and pushes them to the Pi
 - **Pomodoro**: focus/break cycles and statistics
 - **PC status**: CPU/GPU/RAM/disk/network
 - **Language**: Traditional Chinese / English, switched live on both Pi and desktop
@@ -36,7 +36,7 @@ flowchart LR
     end
     DESK["RiserBot.Desktop<br/>C++ / Qt 6 (Win/Linux/macOS)"] <-->|"WebSocket /ws/agent"| BE
     BE -->|"WoL"| DESK
-    BE --> CLOUD["OpenWeather<br/>Google / MS Graph"]
+    BE --> CLOUD["Open-Meteo"]
     BE <-->|"USB 2.0"| MOD["STM32 expansion module"]
 ```
 
@@ -85,7 +85,8 @@ Already cloned without it? Run `git submodule update --init`.
 |---|---|
 | Pomodoro, Wi-Fi setup, language switching | Working |
 | PC control, PC status, quick launch | Implemented (Windows agent); end-to-end testing on real hardware is not finished |
-| Weather, calendar, expansion modules | UI only (mock data), no backend yet |
+| Weather, calendar | Implemented in riserbotd, verified on PC; not verified on the Pi |
+| Expansion modules | UI only (mock data), no backend yet |
 | Wake-on-LAN power-on | Not started |
 
 See milestones M0–M9 in [plan.md](docs/plan.md) §6 and verification details in [history.md](docs/history.md).

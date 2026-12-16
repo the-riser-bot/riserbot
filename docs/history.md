@@ -8,7 +8,7 @@
 
 | 功能 | 狀態 | 已驗證 | 還沒做／沒驗證 |
 |---|---|---|---|
-| F1 天氣 | 只有 UI（mock 資料） | PC | riserbotd 沒有天氣模組 |
+| F1 天氣 | riserbotd 經 HTTPS 抓取、快取、推給 UI | PC；aarch64 為 qemu | 天氣代碼對應（留給貢獻者）、真 API key、Pi 實機 |
 | F2 電腦控制 | 音量、麥克風、亮度、巨集（靜音／截圖／鎖定）、電源指令：UI → riserbotd → 桌面端 | PC；Pi 實機用假桌面端 | WoL 開機（`pc.wake`，M3）、配對碼、巨集自訂；真的 Windows 桌面端連真的 Pi 沒有紀錄 |
 | F3 日曆 | 只有 UI（mock 資料） | PC | riserbotd 沒有日曆模組、OAuth 未做 |
 | F4 番茄鐘 | 完成：狀態機在 riserbotd，UI 首頁卡片與設定 | PC | 「今日完成數」只在記憶體，重啟歸零（SQLite 統計未做） |
@@ -119,6 +119,10 @@
 | 2026-12-11 | `setup-pi.sh` 由 `riserbot-backend` 移到新 repo [riserbot-device](https://github.com/the-riser-bot/riserbot-device)（另有 `start-pi.sh`、`stop-pi.sh`），改為直接在 Pi 上執行。取代「在 PC 透過 ssh 執行」 | 依 commit 整理；腳本在實機的執行結果未記錄 |
 | 2026-12-16 | DSI overlay 改為依板子設定。現象（Pi 3A+ 全新環境）：`riserbotd` 寫 `0-0045/brightness` 失敗（EIO）、開機 `systemd-backlight@backlight:0-0045` 連續失敗、同時存在 `0-0045` 與 `10-0045`。根因：`setup-pi.sh` 第 8 步寫死 CM4 用的 `dsi0` overlay，在 3A+ 沒接螢幕的 DSI0 註冊出假背光節點，而 `bl_init` 取到第一個節點。修改：第 8 步預設不動 `config.txt`（交給 `display_auto_detect`），`PI_DSI_PORT=dsi0`／`dsi1` 才加 overlay；**取代 12-09「第 8 步一律加入 `dsi0`」** | PC：`bash -n`；`PI_DSI_PORT=bad` 在 ssh 前報錯結束；第 8 步以暫存 `config.txt` 本機執行（空值不改檔、`dsi0` 重跑不重複加）。**未驗證**：3A+ 註解掉 `dsi0` 後的結果（計畫 Task 1，待貢獻者回報）；重新跑 `setup-pi.sh` 全流程於全新 3A+；CM4 設 `PI_DSI_PORT=dsi0` 後仍正常；`display_auto_detect` 在 CM4 DSI0 上確實偵測不到（目前只是文件推斷）；第 9 步 udev 規則（群組與 `g+w` 已在 3A+ 上看到正確，但不是 `riserbotd` 寫入成功的證據） |
 | 2026-12-16 | 兩支重複的 `setup-pi.sh` 合併成一支，放在 `riserbot-device`：在 PC 執行、透過 ssh 設定 Pi，含 `PI_DSI_PORT`，並拒絕以 root 設定；刪除 `riserbot-backend` 的 `scripts/setup-pi.sh`（原 device 版在 Pi 上執行且仍寫死 `dsi0`，已被取代）。device 工作區的 `.rules` 由 CRLF 轉為 LF | PC：`bash -n`、以假的 `ssh`／`scp` 跑完整流程、root 與錯誤的 `PI_DSI_PORT` 會中止。**未驗證**：合併後的腳本在 Pi 實機執行 |
+| 2026-12-16 | 天氣 Pi 端（M4）：riserbotd 連結 mbedTLS 3.6.4（驗證憑證，沒有 CA bundle 就不連；DNS 讀 `/etc/resolv.conf`），新增 `weather`、`weather_parse`、`weather_code`（暫時一律回 `cloudy`），`weather.schema.json` 加 `snow`／`fog`，設定頁改指向 CatToolbox。桌面端改由 CatToolbox 負責：天氣只填設定（現有 `/api/config`），日曆由 CatToolbox 抓取後推給 Pi（取代「Pi 直接串 Google／Graph」） | WSL Ubuntu 24.04：ctest 11/11（`weather_code` 測試停用中）；靜態 aarch64 交叉編譯成功，在 qemu 中以假 key 連真的 OpenWeather 得到 401；真的 UI 連 riserbotd 與假 OpenWeather，天氣頁顯示資料。未驗證：真 API key、部署到 Pi、Pi 實機 |
+| 2026-12-16 | 天氣來源由 OpenWeather 改為 Open-Meteo（不需 API key，移除 `weather.apiKey`；單一請求 `/v1/forecast`；描述文字由 riserbotd 依 WMO code 產生；設定頁加來源署名）。**取代上一列的 OpenWeather 方案** | WSL：backend ctest 12/12、frontend ctest 2/2、`check.sh` 110 張通過；PC 上的 riserbotd 連真的 Open-Meteo 取得台北天氣。未驗證：部署到 Pi、Pi 實機 |
+| 2026-12-16 | Open-Meteo 改版 review 後修正：設定改變的同一輪 poll 收到的舊回應丟棄；快取加存 WMO code，離線切換語言即時換描述；只抓 6 天；`dayMs` 改為「地點日期在 Pi 時區的中午」 | WSL：backend ctest 12/12，每項有先失敗再通過的測試。未驗證：Pi 實機 |
+| 2026-12-16 | 日曆 Pi 端（M5）：riserbotd 新增 `calendar` 模組，接收 CatToolbox 經 `/ws/agent` 推的 `calendar.events`，快取於設定檔旁的 `calendar-cache.json`；設定頁的日曆帳號改為唯讀。前端版本 0.5.0。起因：CatToolbox 抓到行程但 riserbotd 回 `bad_type` | WSL：backend ctest 13/13、frontend ctest 2/2、aarch64 交叉編譯成功；PC 上真 riserbotd + 真 UI 推 9 筆行程，首頁、日曆頁、設定頁顯示正確。未驗證：真的 CatToolbox 連線、Pi 實機 |
 
 ## 下一步
 

@@ -19,7 +19,7 @@ flowchart LR
     end
     DESK["桌面端<br/>C++ / Qt 6"] <-->|"ws /ws/agent<br/>REST /api/*"| BE
     BE -->|"WoL"| DESK
-    BE --> CLOUD["OpenWeather<br/>Google Calendar<br/>MS Graph"]
+    BE --> CLOUD["Open-Meteo"]
     BE <-->|"USB 2.0 CDC"| MOD["STM32 模組"]
 ```
 
@@ -53,8 +53,8 @@ flowchart LR
 | http | REST（給桌面端）：`/api/config`（已實作）、`/api/status`、`/api/pair`（未做） |
 | ipc_frontend | 本機 Unix socket 伺服器：推送狀態給 UI、接收 UI 的操作（見下方 IPC） |
 | ws_agent | 桌面端 token 驗證、狀態轉成 `pc.*`、heartbeat、控制指令轉送與 `levels`／`launcher.catalog` 回報（已實作）；配對未做 |
-| weather | 定時呼叫 OpenWeather、快取結果（未做） |
-| calendar | 刷新 token、同步行程、排程提醒（未做） |
+| weather | 定時呼叫 Open-Meteo、快取結果 |
+| calendar | 接收桌面端（CatToolbox）推來的行程、快取、推給 UI；提醒由 UI 判斷 |
 | pomodoro | 狀態機、計時（已實作）；SQLite 統計未做 |
 | wol | 送 magic packet（UDP 廣播，port 9）（未做） |
 | config | 讀寫設定、驗證欄位、遮蔽密鑰 |
@@ -62,7 +62,7 @@ flowchart LR
 | net | 以 `nmcli` 回報網路狀態、掃描、連接、忘記 Wi-Fi（F9） |
 
 - 單執行緒 event loop（`mg_mgr_poll`），計時器用 `mg_timer_add`
-- **Mongoose 的角色**：只對外服務桌面端（`/ws/agent`、REST）；另外作為 HTTPS client 呼叫 OpenWeather、Google、Microsoft。UI 不經過 Mongoose 的監聽側
+- **Mongoose 的角色**：只對外服務桌面端（`/ws/agent`、REST）；另外作為 HTTPS client 呼叫 Open-Meteo。UI 不經過 Mongoose 的監聽側
 - **UI IPC**（`ipc_frontend`）：
   - 位址 `/run/riserbot/frontend.sock`（`SOCK_STREAM`），目錄由 systemd `RuntimeDirectory=riserbot` 建立，socket 權限 0660，群組 `riserbot`，`riserbot-frontend` 的使用者加入該群組；同一時間只接受一個 UI 連線，新連線取代舊連線
   - 框架：UTF-8、每行一個 JSON 物件（NDJSON，以 `
@@ -130,10 +130,10 @@ sequenceDiagram
 
 ## 5. 功能規格
 
-### F1 天氣顯示（OpenWeather）
+### F1 天氣顯示（Open-Meteo）
 - 使用免費方案的 Current Weather + 5 Day / 3 Hour Forecast；需要逐時或 8 天預報時再改 One Call API 3.0（每天 1,000 次免費，需綁卡）
 - 每 15 分鐘更新；斷網時顯示快取資料與更新時間
-- 設定：API key、經緯度、`units=metric`、`lang=zh_tw`
+- 設定：經緯度（不需 API key；免費 API 限非商業用途，資料 CC BY 4.0 需署名）
 
 ### F2 電腦控制
 - 開機：Pi 發送 WoL（需要 PC 的 MAC 與廣播位址）
@@ -153,36 +153,10 @@ flowchart TD
     E -->|否| F["開機失敗<br/>檢查 BIOS WoL / 有線網路"]
 ```
 
-### F3 日曆通知（Google Calendar API + Microsoft Graph）
-riserbotd 直接呼叫 API；token 與 client secret 只存在 Pi。同步今天起 7 天，每 5 分鐘一次，合併所有行事曆。提醒在事件前 N 分鐘跳 toast 加提示音，桌面端在線時也發系統通知。
+### F3 日曆通知（由 CatToolbox 抓取）
+CatToolbox（Windows）負責 OAuth 登入、抓 Google Calendar 與 Outlook、合併未來 7 天的行程，經 `/ws/agent` 以 `calendar.events` 分批推給 riserbotd（格式見 `agent.schema.json`）。riserbotd 驗證、快取並推給 UI；提醒在事件前 N 分鐘由 UI 跳出。token 與 client secret 不送到 Pi。PC 關機期間沒有新行程，Pi 繼續顯示最後一次收到的清單。
 
-**Google**（OAuth 2.0 網頁應用程式，參考格安架網站教學）
-1. Cloud Console 建立專案 → 啟用 Google Calendar API
-2. OAuth 同意畫面：使用者類型「外部」→ 發布為「正式版」（測試中的 refresh token 很快過期）
-3. 建立 OAuth 用戶端 ID（網頁應用程式），重新導向 URI 填 `http://localhost:53682/oauth/google/callback`
-4. Client ID、Client Secret 填進 RiserBot 設定
-5. scope：`calendar.events.readonly`；API：`GET /calendar/v3/calendars/{id}/events?timeMin&timeMax&singleEvents=true&orderBy=startTime`
-
-Google 不接受 `.local` 或非 HTTPS 的重新導向 URI，所以授權由桌面端在 localhost 接收 code，再交給 Pi 換 token。只有第一次連結需要桌面端。
-
-```mermaid
-sequenceDiagram
-    participant D as 桌面端
-    participant G as Google OAuth
-    participant P as riserbotd
-    P->>D: oauth.google.start {client_id, scope, state}
-    D->>G: 瀏覽器授權（redirect=localhost:53682）
-    G-->>D: code
-    D->>P: oauth.google.code {code, state}
-    P->>G: code + client_secret
-    G-->>P: access + refresh token
-```
-
-**Outlook**（Microsoft Graph，device code flow）
-1. Entra 系統管理中心 → 應用程式註冊，帳戶類型含個人 Microsoft 帳戶
-2. 啟用「允許公用用戶端流程」；權限 `Calendars.Read`、`offline_access`
-3. Pi 螢幕顯示驗證碼，使用者到 microsoft.com/devicelogin 輸入，不需要桌面端
-4. API：`GET /me/calendarView?startDateTime&endDateTime`
+決定與取捨見 [2026-12-16 設計](superpowers/specs/2026-12-16-weather-calendar-design.md)，桌面端實作見[交接文件](superpowers/specs/2026-12-16-cattoolbox-calendar-handoff.md)。
 
 ### F4 番茄鐘
 - 狀態機在 riserbotd；預設 25 / 5 / 15 分鐘，每 4 輪長休，時間可設定
@@ -235,7 +209,7 @@ sequenceDiagram
 ### F7 語言設定（繁體中文 / English）
 - 設定值 `locale`：`zh_TW`（預設）或 `en`，存在 Pi 的 `config.json`；Pi 設定頁和桌面端都能切換，切換後立即生效、不需重開
 - riserbotd 改變 `locale` 時，UI 以一般的 `config.changed`（含 `locale`）得知；桌面端的 `config.locale_changed` 待 `agent.schema.json` 定義
-- 後端不產生顯示文字：只送狀態碼與數值，翻譯一律在 UI 端做；唯一例外是 OpenWeather 的天氣描述，呼叫時帶 `lang=zh_tw` 或 `lang=en`，切換後立即重新抓取
+- 後端不產生顯示文字：只送狀態碼與數值，翻譯一律在 UI 端做；唯一例外是天氣描述，riserbotd 依 WMO code 與 `locale` 查表產生，切換語言後立即重新抓取
 - 日曆事件標題照原文顯示，不翻譯
 
 **riserbot-frontend（Qt）**
@@ -338,7 +312,7 @@ flowchart LR
 | M2 | Windows 桌面端完成配對，狀態即時更新，音量、亮度、快捷鍵、關機、快速開啟應用程式可用 |
 | M3 | PC 關機狀態下可從 RiserBot 開機 |
 | M4 | 顯示目前天氣與預報，斷網時顯示快取 |
-| M5 | Google 與 Outlook 行程顯示並提醒，PC 關機時仍同步 |
+| M5 | CatToolbox 推來的 Google 與 Outlook 行程顯示並提醒，PC 關機時仍顯示最後一次的清單 |
 | M6 | Nucleo-C071 插拔可識別、可下指令、可 DFU 更新 |
 | M7 | Linux 桌面端完整，macOS 基本可用 |
 | M8 | 裝進增高架後全部功能正常 |
@@ -356,7 +330,7 @@ flowchart LR
 - 如何將 Google 行事曆 API 串接整合（格安架網站）：https://blog.geandesignstudio.com/how-google-calendar-api-integration/
 - Google OAuth 用戶端與重新導向 URI 規則：https://support.google.com/cloud/answer/15549257
 - Google Calendar API scopes：https://developers.google.com/calendar/api/auth
-- OpenWeather API：https://openweathermap.org/api
+- Open-Meteo API：https://open-meteo.com/en/docs
 - Mongoose：https://github.com/cesanta/mongoose
 - Qt 國際化（qsTr、lupdate、lrelease）：https://doc.qt.io/qt-6/internationalization.html
 - STM32C071 datasheet：https://st.com/resource/en/datasheet/stm32c071g8.pdf

@@ -60,7 +60,7 @@ riserbotd 收下桌面端的狀態，轉成 UI 已經看得懂的 `pc.connection
 
 ### 設定 `agent.token`
 - 字串，空字串或 8–63 個可列印 ASCII 字元（`!`–`~`，不含空白）；其他值拒絕。預設空字串。機密：快照與 `config.changed` 都不輸出內容。
-- `config.c` 的 `print_all` 目前把旗標名寫死成 `weather.apiKeySet`，要改成每個機密鍵輸出 `<鍵>Set`，否則會出現兩個 `weather.apiKeySet`。
+- 快照對每個機密鍵輸出旗標 `<鍵>Set`（目前只有 `agent.tokenSet`）。
 - 現在的 `parse` 沒有長度下限，需要為這個鍵加上。
 - `config_reset` 保留機密（現有行為）。
 - Pi 上設定方式：停服務、編輯 `config.json`、啟動（執行中改檔會被存檔覆蓋）。
@@ -74,7 +74,7 @@ riserbotd 收下桌面端的狀態，轉成 UI 已經看得懂的 `pc.connection
 
 單元測試（`ctest`）：
 - `pc`：合法 / 不合法的 status、null 溫度、離線訊息內容。
-- `config`：`agent.token` 長度限制、快照只有 `agent.tokenSet` 與 `weather.apiKeySet`、存檔後重新讀回。
+- `config`：`agent.token` 長度限制、快照只有 `agent.tokenSet`、存檔後重新讀回。
 
 整合測試 `tests/test_agent.py`（只用 Python 標準庫，仿 `test_ipc.py`）：
 1. 錯 token、空設定 token → `auth_failed` 且斷線

@@ -48,7 +48,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 
 - 換後端時 QML 與 ViewModel 不用改。`Dev` 只在 mock 用（`Main.qml` 的快捷鍵），Pi 版要給空實作或移除。
 - `RB_SINGLETON`：QML 與 C++ 共用同一個實例。**建構子不可有預設引數**，否則 Qt 優先用建構子，QML 會拿到第二個實例。
-- 狀態一律傳代碼，文字由 QML `qsTr()` 翻譯；唯一例外是天氣 `description`（OpenWeather 依語言回傳）。
+- 狀態一律傳代碼，文字由 QML `qsTr()` 翻譯；唯一例外是天氣 `description`（riserbotd 依 WMO code 與語言產生）。
 - 設定：`Settings.values["分類.鍵"]` 讀、`Settings.set(key, value)` 寫，鍵名對應 riserbotd 的 `config.json`；PC 版另用 QSettings 保存。
 
 ## 3. 畫面
@@ -70,7 +70,7 @@ src/*ViewModel.h  ViewModel            QML_SINGLETON：Pomodoro、Weather、Cale
 - **指示點**：底邊水平的頁面指示點（`PageDots.qml`，高 `Theme.dotsH` 20px，目前頁為拉長的 pill），可點擊跳頁；左右滑換頁並循環（`LoopPages.qml`）。沒有導覽列。
 - **App 畫面**（`ScreenStack.qml` + `AppScreen.qml`）：天氣、日曆、番茄鐘、系統設定是從右側滑入、蓋在頁面上的全螢幕畫面，上方有 52px 標題列（返回箭頭、圖示、標題）。返回箭頭或 `Alt+Left`（dev）退出一層；不做滑動返回（它會在觸控螢幕上搶走設定頁的垂直捲動），回到進來的那一頁。同一時間只有一個畫面。
   - 內容約定：畫面內容元件可提供 `topInset`、`screenTitle`、`screenIcon`、`back()`（回傳 `true` = 已自行消化返回，例如設定子頁先退回清單）；`ScreenStack` 把 `topInset` 設為 `Theme.gap`。
-  - 除錯記錄（`DebugLogPage.qml`，「其他功能」頁的磚）：`DebugLog`（`src/DebugLog.*`）收下所有 Qt 訊息與每一行 IPC JSON（→ 送出、← 收到），標題列可篩選全部／IPC／其他與清除，IPC 與其他各保留 500 行。密碼、`weather.apiKey`、配對碼、`agent.token` 遮蔽；IPC 行只顯示在畫面，不印到終端機。
+  - 除錯記錄（`DebugLogPage.qml`，「其他功能」頁的磚）：`DebugLog`（`src/DebugLog.*`）收下所有 Qt 訊息與每一行 IPC JSON（→ 送出、← 收到），標題列可篩選全部／IPC／其他與清除，IPC 與其他各保留 500 行。密碼、配對碼、`agent.token` 遮蔽；IPC 行只顯示在畫面，不印到終端機。
   - 入口：其他功能頁的磚（`OthersPage.qml`）、首頁天氣卡 / 行程卡 / 番茄鐘卡、下拉快速面板（設定）、日曆提醒的「開啟日曆」。彈窗層級高於畫面（畫面 z=50、彈窗 90–110），所以設定裡的選擇 / 確認彈窗不會被蓋住。
   - 系統設定畫面和模組頁一樣是左右分欄的卡片：左為 64px 寬的分類圖示列（八個一次全顯示，目前分類以底色標示），右為該分類內容；預設「網路」。授權全文在右卡片內推入，返回先退回清單；標題列顯示「設定 - 目前頁面名稱」。「關於」頁頂端是主題色的 SVG logo（`images/riserbot-logo.svg`，與 `riserbot` 的 `logo/` 同一份；程式把 `#111` 換成 `primary`，Pi 需 `qt6-svg-plugins`）。
   - 設定分類順序：網路、天氣、日曆與通知、電腦、外觀、系統、關於、授權（`--section 0-7`）；網路分類（`SettingsNetwork.qml`）掃描、連接、忘記 Wi-Fi，密碼用 `WifiPasswordDialog.qml`（蓋滿 stage）與可重用的 `OnScreenKeyboard.qml`（按鍵資料在 `qml/KeyboardLayout.js`，測試 `tests/tst_keyboard.qml`）；mock 密碼 `00000000` 回密碼錯誤；番茄鐘設定是獨立的畫面。外觀分類的主題色用對話框挑選，另有時鐘字體（`appearance.clockFont`）與即時預覽。電腦分類可設定桌面端連線 token（8–63 個字元；只送給 riserbotd，畫面只顯示是否已設定）。網路分類顯示目前 IP（UI 用 `QNetworkInterface` 讀本機網卡）。授權頁（`SettingsLicenses.qml`）依 `settings/LicenseData.js` 列出 GPL 系列軟體（Mongoose、Qt）、字型與圖示，點開顯示全文；全文打包進 qrc（`CMakeLists.txt` 的 `RB_LICENSE_FILES`，軟體授權在 `licenses/`，字型在 `fonts/licenses/`；Google Sans Flex 與 Material Symbols 的授權在 `external/ui-common/fonts/licenses/`），由 `Settings.licenseText()` 讀取。新增套件或資源時在 `LicenseData.js` 加一筆並附授權全文。
@@ -111,7 +111,7 @@ riserbot-frontend/
 | 五頁、App 畫面（含除錯記錄）、下拉快速面板、浮層、設定、主題、多語系、mock 後端 | 完成（PC 驗證；12-11 的下拉面板調整與首頁改版沒有 Pi 實機紀錄） |
 | Material 3 外觀（色彩、元件、圖示、彈窗） | 完成（PC mock 以 `scripts/check.sh` 截圖矩陣與 lint 驗證；Pi 實機未驗證） |
 | 首頁時鐘（5 字體，只有橫排，`ClockWeatherCard`）、設定 > 外觀 > 時鐘 | 完成（PC mock 以 `scripts/check.sh` 截圖矩陣驗證；Pi 實機未驗證） |
-| 設定項「只存值、尚無實際效果」 | `weather.*`、`calendar.*`、`pc.mac / wakeRetries / wakeTimeout`，等 riserbotd 實作後才有作用 |
+| 設定項「只存值、尚無實際效果」 | `calendar.sync`（同步間隔由 CatToolbox 決定）、`pc.mac / wakeRetries / wakeTimeout` |
 | 電腦控制指令 | 已經 riserbotd 轉給桌面端；開機（`pc.wake`，WoL）未做 |
 | Pi 實機（800×480 DSI 螢幕、觸控） | 顯示與觸控、Wi-Fi 設定、背光寫入已在 CM4 驗證（CM4 接 DSI0 時需 `dtoverlay=vc4-kms-dsi-7inch,dsi0`）；效能與觸控手勢未系統性驗證 |
 | `RiserbotClient`（QLocalSocket） | 已實作，Pi 實機連過 riserbotd |
