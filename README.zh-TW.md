@@ -18,7 +18,7 @@
 - **日曆通知**：PC 上的 CatToolbox 抓取 Google Calendar 與 Outlook 行程後推給 Pi
 - **番茄鐘**：專注、休息循環
 - **電腦狀態資訊**：CPU/GPU/RAM/磁碟/網路
-- **語言設定**：繁體中文 / English，Pi 與桌面端即時切換
+- **語言設定**：繁體中文 / English，在 Pi 上即時切換
 - **擴充模組管理**：USB 2.0 熱插拔、識別、DFU 更新（STM32C071）
 - **快速啟動**：在 Pi 上點一下，開啟 PC 上的應用程式
 - **Wi-Fi 設定**：直接在 Pi 的觸控螢幕上掃描與連接
@@ -34,7 +34,7 @@ flowchart LR
     subgraph PI["RiserBot（Raspberry Pi OS Lite）"]
         UI["riserbot-frontend<br/>Qt 6 QML（MVVM）"] <-->|"Unix socket + NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
-    DESK["RiserBot.Desktop<br/>C++ / Qt 6（Windows）"] <-->|"WebSocket /ws/agent"| BE
+    DESK["CatToolbox<br/>（Windows）"] <-->|"WebSocket /ws/agent"| BE
     BE -->|"WoL"| DESK
     BE --> CLOUD["Open-Meteo"]
     BE <-->|"USB 2.0"| MOD["STM32 擴充模組"]
@@ -46,7 +46,7 @@ flowchart LR
 | Pi 前端 | Qt 6 Quick：QML View + C++ ViewModel（MVVM），eglfs |
 | 螢幕 | 800×480 螢幕，UI 以 800×480 設計，其他尺寸等比例縮放 |
 | Pi 後端 | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS（HTTP、WebSocket、HTTPS client、UDP） |
-| 桌面端 | C++ / Qt 6 Quick（與 Pi UI 同一套工具鏈），CMake，Windows 系統匣程式 |
+| 桌面端 | [CatToolbox](https://github.com/minexo79/CatToolbox)（Windows，獨立專案） |
 | 模組韌體 | C/C++，STM32C071 |
 | 協定 | UI ↔ riserbotd：Unix socket + NDJSON；桌面端 ↔ riserbotd：WebSocket + JSON（[riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts)） |
 
@@ -57,7 +57,7 @@ flowchart LR
 | [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI：QML View + C++ ViewModel |
 | [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd、udev 與 polkit 規則 |
 | [riserbot-device](https://github.com/the-riser-bot/riserbot-device) | Pi 環境設定（在 PC 執行）、啟動與停止腳本（在 Pi 上執行） |
-| [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | 桌面端：系統匣程式、PC 控制與狀態 |
+| [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | 舊版桌面端，已由 [CatToolbox](https://github.com/minexo79/CatToolbox) 取代 |
 | [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts) | 協定的 JSON schema，三個程式 repo 共用 |
 | [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) | Pi UI 與桌面端共用的配色、圖示和字型 |
 | [riserbot-hardware](https://github.com/the-riser-bot/riserbot-hardware) | 載板、Hub、電源、pogo 介面、BOM |
@@ -78,7 +78,7 @@ git clone --recursive https://github.com/the-riser-bot/riserbot-frontend.git
 ## 執行環境
 - 官方 Raspberry Pi OS Lite 64-bit（trixie，不需要桌面環境）；開發環境用 [`setup-pi.sh`](https://github.com/the-riser-bot/riserbot-device/blob/master/setup-pi.sh) 設定。正式映像與 OTA 之後由 [rpiota](https://github.com/minexo79/rpiota) 整合
 - 套件：Qt 6（qtbase、qtdeclarative）、`avahi-daemon`；不需要 Wayland compositor
-- 桌面端：Qt 6（C++），Windows 10/11 優先
+- 桌面端：[CatToolbox](https://github.com/minexo79/CatToolbox)，Windows 10/11
 
 ## 開發進度
 | 功能 | 狀態 |

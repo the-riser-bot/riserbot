@@ -1,6 +1,6 @@
 # AGENTS.md
 
-RiserBot: a Raspberry Pi CM4 monitor-riser desktop assistant. Pi side is Qt 6 QML (MVVM) + a C/Mongoose backend; desktop side is C++ / Qt 6 (same toolchain as the Pi UI); protocol is WebSocket + JSON.
+RiserBot: a Raspberry Pi CM4 monitor-riser desktop assistant. Pi side is Qt 6 QML (MVVM) + a C/Mongoose backend; desktop side is [CatToolbox](https://github.com/minexo79/CatToolbox) (Windows, separate project); protocol is WebSocket + JSON.
 These rules apply to every contributor, human or AI, in every `riserbot-*` repository.
 
 This repository (`riserbot`) holds the plan and the rules; the code lives in the other repositories listed in [README.md](README.md#repositories).

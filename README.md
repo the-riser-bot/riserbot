@@ -18,7 +18,7 @@ This repository is the entry point of the project: plan, coding style, history a
 - **Calendar alerts**: CatToolbox on the PC fetches Google Calendar and Outlook events and pushes them to the Pi
 - **Pomodoro**: focus/break cycles
 - **PC status**: CPU/GPU/RAM/disk/network
-- **Language**: Traditional Chinese / English, switched live on both Pi and desktop
+- **Language**: Traditional Chinese / English, switched live on the Pi
 - **Expansion modules**: USB 2.0 hot-plug, identification, DFU update (STM32C071)
 - **Quick launch**: tap on the Pi to open an app on the PC
 - **Wi-Fi setup**: scan and connect from the Pi touch screen
@@ -34,7 +34,7 @@ flowchart LR
     subgraph PI["RiserBot (Raspberry Pi OS Lite)"]
         UI["riserbot-frontend<br/>Qt 6 QML (MVVM)"] <-->|"Unix socket + NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
-    DESK["RiserBot.Desktop<br/>C++ / Qt 6 (Windows)"] <-->|"WebSocket /ws/agent"| BE
+    DESK["CatToolbox<br/>(Windows)"] <-->|"WebSocket /ws/agent"| BE
     BE -->|"WoL"| DESK
     BE --> CLOUD["Open-Meteo"]
     BE <-->|"USB 2.0"| MOD["STM32 expansion module"]
@@ -46,7 +46,7 @@ flowchart LR
 | Pi frontend | Qt 6 Quick: QML views + C++ ViewModels (MVVM), eglfs |
 | Display | An 800×480 panel; the UI is designed at 800×480 and scales proportionally to other sizes |
 | Pi backend | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS (HTTP, WebSocket, HTTPS client, UDP) |
-| Desktop agent | C++ / Qt 6 Quick (same toolchain as the Pi UI), CMake, Windows tray app |
+| Desktop agent | [CatToolbox](https://github.com/minexo79/CatToolbox) (Windows, separate project) |
 | Module firmware | C/C++, STM32C071 |
 | Protocol | UI ↔ riserbotd: Unix socket + NDJSON; desktop ↔ riserbotd: WebSocket + JSON ([riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts)) |
 
@@ -57,7 +57,7 @@ flowchart LR
 | [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI: QML views + C++ ViewModels |
 | [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd, udev and polkit rules |
 | [riserbot-device](https://github.com/the-riser-bot/riserbot-device) | Pi environment setup (run from the PC), start and stop scripts (run on the Pi) |
-| [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | Desktop agent: tray app, PC control and status |
+| [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | Former desktop agent, replaced by [CatToolbox](https://github.com/minexo79/CatToolbox) |
 | [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts) | JSON schemas of the protocol, used by the three code repositories |
 | [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) | Colours, icons and fonts shared by the Pi UI and the desktop agent |
 | [riserbot-hardware](https://github.com/the-riser-bot/riserbot-hardware) | Carrier board, hub, power, pogo interface, BOM |
@@ -78,7 +78,7 @@ Already cloned without it? Run `git submodule update --init`.
 ## Runtime
 - Official Raspberry Pi OS Lite 64-bit (trixie, no desktop environment); set up the development environment with [`setup-pi.sh`](https://github.com/the-riser-bot/riserbot-device/blob/master/setup-pi.sh). The production image and OTA will be integrated through [rpiota](https://github.com/minexo79/rpiota)
 - Packages: Qt 6 (qtbase, qtdeclarative), `avahi-daemon`; no Wayland compositor needed
-- Desktop agent: Qt 6 (C++), Windows 10/11 first
+- Desktop agent: [CatToolbox](https://github.com/minexo79/CatToolbox), Windows 10/11
 
 ## Progress
 | Feature | Status |

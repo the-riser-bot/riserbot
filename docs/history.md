@@ -126,14 +126,13 @@
 | 2026-12-16 | 前後端版本改為 `X.Y.Z+<commit>`（工作目錄有改動時加 `-dirty`），關於頁顯示後端版本；UI 版本經 riserbotd 以 `ui.info` 轉給 CatToolbox；下拉面板移除送出／收到次數與最後收到時間 | WSL：backend ctest 13/13、frontend ctest 2/2；PC 上真 riserbotd + 真 UI，關於頁顯示後端版本、假 agent 收到 `ui.info`。未驗證：交叉編譯、Pi 實機、真的 CatToolbox 連線 |
 | 2026-12-16 | 電腦頁移除中央 CPU 溫度顯示（`PcDial`） | PC mock（WSL）：電腦頁截圖、frontend ctest 2/2。未驗證：Pi 實機 |
 | 2026-12-16 | 縮減範圍：不做桌面端配對碼（維持手動設定 `agent.token`）、不做番茄鐘統計（SQLite）、不做 Linux／macOS 桌面端（移除 M7，編號保留不重排） | 只改文件，沒有程式變更 |
+| 2026-12-16 | 桌面端定為 CatToolbox，取代 `riserbot-desktop`：plan.md §4、F7、F8 改寫為 CatToolbox 要實作的協定；移除瀏覽器快速啟動範本、系統匣選單、REST `/api/status` | 只改文件，沒有程式變更。未驗證：CatToolbox 的電腦控制與快速啟動在實機上的結果 |
 
 ## 下一步
 
-1. 查 `tst_agentcontroller` 在 Windows 失敗的原因。
-2. 用真的 Windows 桌面端連 Pi 上的 riserbotd，在觸控螢幕上實測控制指令與快速啟動；同時看 12-11 的新 UI（下拉面板、首頁）。
-3. M3 WoL（`pc.wake`）、M4 天氣：riserbotd 尚無對應模組。
-4. systemd unit（`riserbot-frontend.service`、`riserbotd.service`）還沒寫，M0「開機自動啟動」因此未完成。
-5. 決定 Windows 溫度讀取方案（plan.md §4）。
-6. `riserbot-device` 和 `riserbot-backend` 的 `system/` 規則檔重複，決定要留哪一份。
+1. 用 CatToolbox 連 Pi 上的 riserbotd，在觸控螢幕上實測控制指令與快速啟動；同時看 12-11 的新 UI（下拉面板、首頁）。
+2. M3 WoL（`pc.wake`）：riserbotd 尚無對應模組。
+3. systemd unit（`riserbot-frontend.service`、`riserbotd.service`）還沒寫，M0「開機自動啟動」因此未完成。
+4. `riserbot-device` 和 `riserbot-backend` 的 `system/` 規則檔重複，決定要留哪一份。
 
-riserbotd 目前「只存值、尚無效果」：`weather.*`、`calendar.*`、`pc.mac`／`pc.wakeRetries`／`pc.wakeTimeout`、`locale`（只存與廣播 `config.changed`）。`config.json` 的 `weather.apiKey` 與 `agent.token` 以明文存於權限 600 的檔案。
+riserbotd 目前「只存值、尚無效果」：`pc.mac`／`pc.wakeRetries`／`pc.wakeTimeout`、`locale`（只存與廣播 `config.changed`）。`config.json` 的 `agent.token` 以明文存於權限 600 的檔案。
