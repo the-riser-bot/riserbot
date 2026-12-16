@@ -124,6 +124,7 @@
 | 2026-12-16 | Open-Meteo 改版 review 後修正：設定改變的同一輪 poll 收到的舊回應丟棄；快取加存 WMO code，離線切換語言即時換描述；只抓 6 天；`dayMs` 改為「地點日期在 Pi 時區的中午」 | WSL：backend ctest 12/12，每項有先失敗再通過的測試。未驗證：Pi 實機 |
 | 2026-12-16 | 日曆 Pi 端（M5）：riserbotd 新增 `calendar` 模組，接收 CatToolbox 經 `/ws/agent` 推的 `calendar.events`，快取於設定檔旁的 `calendar-cache.json`；設定頁的日曆帳號改為唯讀。前端版本 0.5.0。起因：CatToolbox 抓到行程但 riserbotd 回 `bad_type` | WSL：backend ctest 13/13、frontend ctest 2/2、aarch64 交叉編譯成功；PC 上真 riserbotd + 真 UI 推 9 筆行程，首頁、日曆頁、設定頁顯示正確。未驗證：真的 CatToolbox 連線、Pi 實機 |
 | 2026-12-16 | 前後端版本改為 `X.Y.Z+<commit>`（工作目錄有改動時加 `-dirty`），關於頁顯示後端版本；UI 版本經 riserbotd 以 `ui.info` 轉給 CatToolbox；下拉面板移除送出／收到次數與最後收到時間 | WSL：backend ctest 13/13、frontend ctest 2/2；PC 上真 riserbotd + 真 UI，關於頁顯示後端版本、假 agent 收到 `ui.info`。未驗證：交叉編譯、Pi 實機、真的 CatToolbox 連線 |
+| 2026-12-16 | 電腦頁移除中央 CPU 溫度顯示（`PcDial`） | PC mock（WSL）：電腦頁截圖、frontend ctest 2/2。未驗證：Pi 實機 |
 
 ## 下一步
 
