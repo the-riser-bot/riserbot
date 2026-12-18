@@ -1,6 +1,6 @@
 # AGENTS.md
 
-RiserBot: a Raspberry Pi CM4 monitor-riser desktop assistant. Pi side is Qt 6 QML (MVVM) + a C/Mongoose backend; desktop side is [CatToolbox](https://github.com/minexo79/CatToolbox) (Windows, separate project); protocol is WebSocket + JSON.
+RiserBot: a Raspberry Pi CM4 monitor-riser desktop assistant. Pi side is C++17 + Slint (MVVM) + a C/Mongoose backend; desktop side is [CatToolbox](https://github.com/minexo79/CatToolbox) (Windows, separate project); protocol is WebSocket + JSON.
 These rules apply to every contributor, human or AI, in every `riserbot-*` repository.
 
 This repository (`riserbot`) holds the plan and the rules; the code lives in the other repositories listed in [README.md](README.md#repositories).
@@ -31,7 +31,7 @@ This repository (`riserbot`) holds the plan and the rules; the code lives in the
 
 - Protocol: only edit schemas in [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts); UI, backend and desktop implement from them, each through its `external/contracts` submodule (update the submodule after changing a schema).
 - Colours, icons and fonts shared by the Pi UI and the desktop agent: [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) (`external/ui-common` submodule).
-- State is sent as codes; text is translated in QML with `qsTr()`. Update `i18n/riserbot_zh_TW.ts` (and English) in `riserbot-frontend` with every new string.
+- State is sent as codes; text is translated in Slint with `@tr()`. Update `i18n/riserbot_zh_TW.ts` (and run `scripts/gen-i18n.js`) in `riserbot-frontend` with every new string.
 - Verify the Pi UI on PC with the mock backend: `scripts/dev.sh` in `riserbot-frontend`, screenshots via `scripts/shot.sh`.
 - Settings and secrets live in `/etc/riserbot/config.json` on the Pi; never put them in code or commits.
 

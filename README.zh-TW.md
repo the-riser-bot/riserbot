@@ -32,7 +32,7 @@
 ```mermaid
 flowchart LR
     subgraph PI["RiserBot（Raspberry Pi OS Lite）"]
-        UI["riserbot-frontend<br/>Qt 6 QML（MVVM）"] <-->|"Unix socket + NDJSON"| BE["riserbotd<br/>C + Mongoose"]
+        UI["riserbot-frontend<br/>C++17 + Slint（MVVM）"] <-->|"Unix socket + NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
     DESK["CatToolbox<br/>（Windows）"] <-->|"WebSocket /ws/agent"| BE
     BE -.->|"PCIe 開機（規劃中）"| DESK
@@ -43,7 +43,7 @@ flowchart LR
 ## 技術選型
 | 部分 | 技術 |
 |---|---|
-| Pi 前端 | Qt 6 Quick：QML View + C++ ViewModel（MVVM），eglfs |
+| Pi 前端 | C++17 + [Slint](https://slint.dev) 1.18（MVVM）：`.slint` View + C++ ViewModel，linuxkms |
 | 螢幕 | 800×480 螢幕，UI 以 800×480 設計，其他尺寸等比例縮放 |
 | Pi 後端 | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS（HTTP、WebSocket、HTTPS client、UDP） |
 | 桌面端 | [CatToolbox](https://github.com/minexo79/CatToolbox)（Windows，獨立專案） |
@@ -54,7 +54,7 @@ flowchart LR
 | Repo | 內容 |
 |---|---|
 | [riserbot](https://github.com/the-riser-bot/riserbot) | 本 repo：規劃、UI 規劃、coding style、開發歷程、logo 與圖片 |
-| [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI：QML View + C++ ViewModel |
+| [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI：Slint View + C++ ViewModel |
 | [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd、udev 與 polkit 規則 |
 | [riserbot-device](https://github.com/the-riser-bot/riserbot-device) | Pi 環境設定（在 PC 執行）、啟動與停止腳本（在 Pi 上執行） |
 | [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | 舊版桌面端，已由 [CatToolbox](https://github.com/minexo79/CatToolbox) 取代 |
@@ -77,7 +77,7 @@ git clone --recursive https://github.com/the-riser-bot/riserbot-frontend.git
 
 ## 執行環境
 - 官方 Raspberry Pi OS Lite 64-bit（trixie，不需要桌面環境）；開發環境用 [`setup-pi.sh`](https://github.com/the-riser-bot/riserbot-device/blob/master/setup-pi.sh) 設定。正式映像與 OTA 之後由 [rpiota](https://github.com/minexo79/rpiota) 整合
-- 套件：Qt 6（qtbase、qtdeclarative）、`avahi-daemon`；不需要 Wayland compositor
+- 套件：Slint C++ SDK 1.18（linuxkms + libinput）、`fonts-noto-cjk`、`avahi-daemon`；不需要 Wayland compositor
 - 桌面端：[CatToolbox](https://github.com/minexo79/CatToolbox)，Windows 10/11
 
 ## 開發進度

@@ -15,7 +15,7 @@ v1 要做 F1 天氣顯示、F2 電腦控制、F3 日曆通知、F4 番茄鐘、F
 ```mermaid
 flowchart LR
     subgraph PI["RiserBot（CM4）"]
-        UI["riserbot-frontend<br/>Qt 6 QML"] <-->|"Unix socket<br/>NDJSON"| BE["riserbotd<br/>C + Mongoose"]
+        UI["riserbot-frontend<br/>C++17 + Slint"] <-->|"Unix socket<br/>NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
     DESK["桌面端<br/>CatToolbox（Windows）"] <-->|"ws /ws/agent<br/>REST /api/*"| BE
     BE -.->|"PCIe 開機（規劃中）"| DESK
@@ -25,7 +25,7 @@ flowchart LR
 
 | 元件 | 技術 |
 |---|---|
-| riserbot-frontend | Qt 6 Quick，QML View + C++ ViewModel（MVVM），eglfs |
+| riserbot-frontend | C++17 + Slint 1.18，`.slint` View + C++ ViewModel（MVVM），linuxkms |
 | riserbotd | C + Mongoose |
 | 桌面端 | [CatToolbox](https://github.com/minexo79/CatToolbox)（Windows，獨立專案） |
 | 模組韌體 | C/C++，STM32C071 |
@@ -41,8 +41,8 @@ flowchart LR
 ### 3.1 執行環境
 - 螢幕：DSI 觸控螢幕，800×480 橫式；官方 7 吋螢幕預設由 `display_auto_detect` 偵測；CM4 接 DSI0 時才需在 `/boot/firmware/config.txt` 加一行 `dtoverlay=vc4-kms-dsi-7inch,dsi0`（`setup-pi.sh` 設 `PI_DSI_PORT=dsi0` 時會加）；不改 `cmdline.txt`，也不設觸控旋轉。M0 顯示與觸控已由貢獻者在實機確認（2026-12-09）
 - 背光：`/sys/class/backlight/*/brightness`（實機節點 `0-0045`，`max_brightness` 255）。riserbotd 啟動時掃描第一個節點，每秒把 `system.brightness`（0–100）換算後寫入，結果不低於 30% 的原始值（實機低於 30% 面板會變得更暗；夜間減半後也套用，所以設定頁滑桿 0–30 都等於 30%）；`system.nightDim` 開啟時，`nightFrom`–`nightTo`（含頭不含尾，可跨午夜）內亮度減半，用 Pi 的本地時間。`riserbot` 群組的寫入權限由 udev 規則（`riserbot-backend` 的 `system/udev/`）提供
-- Qt 以 `QT_QPA_PLATFORM=eglfs` 直接全螢幕輸出，觸控用 libinput，不需要桌面環境或 compositor
-- 套件：apt 安裝 Qt 6（qtbase 含 QtNetwork 的 `QLocalSocket`、qtdeclarative、Quick Controls、Qt Linguist 工具；UI 不再需要 qtwebsockets）、`fonts-noto-cjk`、`avahi-daemon`
+- Slint 以 linuxkms 後端直接全螢幕輸出，觸控用 libinput，不需要桌面環境或 compositor
+- 套件：Slint C++ SDK 1.18（預編譯包含 KMS 與 libinput，或由原始碼建置需 Rust）、`fonts-noto-cjk`、`avahi-daemon`
 - `riserbot-frontend.service`、`riserbotd.service` 由 systemd 管理，當掉自動重啟（**尚未實作**，目前用 `riserbot-device` 的 `start-pi.sh`／`stop-pi.sh` 手動啟停）
 - 開發環境：燒官方 Raspberry Pi OS Lite 64-bit（trixie）後，在 PC 執行 `riserbot-device` 的 `setup-pi.sh`，透過 ssh 安裝上述套件、編譯工具與 rsync/gdbserver/socat。riserbotd 在 PC 交叉編譯後以 rsync / ssh 部署；riserbot-frontend 將原始碼同步到 Pi 上建置
 - 正式映像與 OTA：之後由 [rpiota](https://github.com/minexo79/rpiota) 整合，本專案不自建映像
@@ -78,12 +78,12 @@ flowchart LR
 ### 3.3 riserbot-frontend（MVVM）
 | 層 | 內容 |
 |---|---|
-| View | 頂層頁 `HomePage`、`PcPage`、`AppsPage`、`ModulesPage`、`OthersPage`（左右滑動循環換頁 `LoopPages`，底部指示點）；App 畫面：天氣、日曆、設定、番茄鐘設定、除錯記錄；頂邊下拉的快速面板（`QuickPanel`） |
-| ViewModel | `WeatherViewModel`、`CalendarViewModel`、`PcViewModel`、`PomodoroViewModel`、`ModuleListModel`；`Q_PROPERTY` + `NOTIFY` 公開狀態，`Q_INVOKABLE` 提供指令，`QML_ELEMENT` / `QML_SINGLETON` 註冊 |
-| Model | `RiserbotClient`：`QLocalSocket` 連線、`readLine()` 逐行解析 NDJSON、自動重連，依訊息 `type` 分派給 ViewModel；ViewModel 的 `commandRequested(type, args)` 經它序列化後送出 （M1 已實作；PC 以 fake-riserbotd 驗證，Pi 實機未驗證）|
+| View | `src/view/**/*.slint`：頂層頁（Home、PC、Apps、Modules、Others，左右滑動切換）、App 全螢幕畫面（天氣、日曆、番茄鐘設定、系統設定、除錯記錄）、頂端下滑快速面板（`QuickPanel`）、對話框與離線橫幅 |
+| ViewModel | `src/viewmodel/*ViewModel.{h,cpp}` 與 `viewmodels.slint`：Slint global `XxxVM` 暴露 `in` 屬性與 callback，C++ ViewModel 格式化資料並將 callback 轉為後端指令 |
+| Model | `src/model/`（不依賴 Slint）：`IBackend` 介面、`MockBackend`（PC 開發）、`SocketBackend`（`UnixSocket` 連 `/run/riserbot/frontend.sock`，逐行解析 NDJSON 並分派給 listener）；**`SocketBackend` 僅對測試內假 server 驗證過，尚未在 Pi 實機對接 `riserbotd`** |
 
-- 等比例顯示：以 800×480（5:3）為設計尺寸，根 Item 依 `min(寬/800, 高/480)` 縮放並置中；實機螢幕即 800×480，為 1:1；其他尺寸（PC 視窗、`--size 1280x720` 截圖）依比例縮放
-- 開發：PC 上用 Qt Creator 跑桌面版、連 mock 後端；部署到 Pi 時原生編譯或交叉編譯 aarch64
+- 設計尺寸：800×480（5:3），其他尺寸依比例縮放
+- 開發：PC 上用 `scripts/dev.sh`（Linux）或 `scripts/build.ps1`（Windows MSVC）搭配 `MockBackend`；部署到 Pi 時以 `scripts/deploy.sh` 同步原始碼到 Pi 上建置（**尚未在實機驗證**）
 
 ## 4. 桌面端（CatToolbox）
 
@@ -227,12 +227,11 @@ sequenceDiagram
 - 後端不產生顯示文字：只送狀態碼與數值，翻譯一律在 UI 端做；唯一例外是天氣描述，riserbotd 依 WMO code 與 `locale` 查表產生，切換語言後立即重新抓取
 - 日曆事件標題照原文顯示，不翻譯
 
-**riserbot-frontend（Qt）**
-- 字串一律用 `qsTr()`；翻譯檔 `i18n/riserbot_zh_TW.ts`、`riserbot_en.ts`，用 `lupdate` / `lrelease` 產生 `.qm`
-- `LocaleManager`（C++ singleton）載入對應 `QTranslator` 後呼叫 `QQmlEngine::retranslate()`，畫面即時更新
-- 日期、時間、數字用 `QLocale` 格式化（例如 `11月22日 週日` / `Sun, Nov 22`）
-- 字型：Pi OS Lite 沒有中文字型，需安裝 `fonts-noto-cjk`，QML 統一指定 Noto Sans CJK TC
-- 版面：英文字串通常較長，按鈕與標籤要預留寬度或用 `elide`，兩種語言都要在 800×480 上檢查
+**riserbot-frontend（Slint）**
+- 字串一律用 `@tr("...")`；翻譯來源 `i18n/riserbot_zh_TW.ts`，透過 `scripts/gen-i18n.js` 產生 `.po` 並由 `SLINT_BUNDLE_TRANSLATIONS` 編進執行檔（**目前 `.po` 與中文字型尚未移植完成，`@tr()` 暫顯示英文**）
+- 語言切換由 C++ `I18n` 與 ViewModel 即時切換 Slint 語言綁定；日期、時間、數字由 C++ `TimeFormat` 等工具格式化
+- 字型：Pi OS Lite 沒有中文字型，需安裝 `fonts-noto-cjk`；UI 與圖示字型由 `external/ui-common` 提供
+- 版面：英文字串通常較長，按鈕與標籤要預留寬度或用文字截斷，兩種語言都要在 800×480 上檢查
 
 **桌面端**
 - 介面語言由 CatToolbox 自己管理
@@ -248,7 +247,7 @@ sequenceDiagram
     P->>P: 寫入 config.json、重新抓天氣（lang=en）
     P-->>UI: config.changed {locale: en}
     P-->>D: config.locale_changed {en}
-    UI->>UI: 載入 riserbot_en.qm → retranslate()
+    UI->>UI: 切換 Slint 翻譯（I18n）
 ```
 
 ### F8 快速開啟應用程式（計算機、Steam、Discord…）
@@ -344,7 +343,7 @@ flowchart LR
 
 | 階段 | 驗收條件 |
 |---|---|
-| M0 | DSI 螢幕與觸控正常，開機自動以 eglfs 啟動 QML 測試畫面 |
+| M0 | DSI 螢幕與觸控正常，開機自動以 linuxkms 啟動 Slint 測試畫面 |
 | M1 | UI 與 riserbotd 經 Unix socket 雙向溝通（含重連與快照），UI 的 `config.snapshot/set` 與桌面端的 `/api/config` 都可讀寫，番茄鐘可用，中英文可即時切換 |
 | M2 | Windows 桌面端以手動設定的 token 連上，狀態即時更新，音量、亮度、快捷鍵、關機、快速開啟應用程式可用 |
 | M3 | PC 關機狀態下可從 RiserBot 經 PCIe 轉接卡開機 |
@@ -364,11 +363,11 @@ flowchart LR
 桌面端通道（`/ws/agent`）協定見 `riserbot-contracts` 的 `agent.schema.json`。目前以預先共用的 token（`agent.token`）驗證、監聽 8000 埠，不做配對碼；riserbotd 端已實作（2026-12-10，預設 `http://0.0.0.0:8000`，`RISERBOT_AGENT_URL` 可改；細節與驗證見 [backend-agent-channel.md](backend-agent-channel.md)）。REST 目前只有 `GET／POST /api/config`，以 `Authorization: Bearer <agent.token>` 驗證，且不允許經 REST 改 `agent.token`（要改就在 Pi 的「設定 > 電腦」或停掉 riserbotd 後改 `config.json`）。通道未加密，只適合可信區網。
 
 ## 參考
-- Qt for Embedded Linux：https://doc.qt.io/qt-6/embedded-linux.html
+- Slint C++ 文件：https://docs.slint.dev/latest/docs/cpp/
 - 如何將 Google 行事曆 API 串接整合（格安架網站）：https://blog.geandesignstudio.com/how-google-calendar-api-integration/
 - Google OAuth 用戶端與重新導向 URI 規則：https://support.google.com/cloud/answer/15549257
 - Google Calendar API scopes：https://developers.google.com/calendar/api/auth
 - Open-Meteo API：https://open-meteo.com/en/docs
 - Mongoose：https://github.com/cesanta/mongoose
-- Qt 國際化（qsTr、lupdate、lrelease）：https://doc.qt.io/qt-6/internationalization.html
+- Slint 國際化（Translations）：https://docs.slint.dev/latest/docs/slint/guide/language/translations/
 - STM32C071 datasheet：https://st.com/resource/en/datasheet/stm32c071g8.pdf

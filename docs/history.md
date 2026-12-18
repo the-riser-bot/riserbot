@@ -129,6 +129,7 @@
 | 2026-12-16 | 桌面端定為 CatToolbox，取代 `riserbot-desktop`：plan.md §4、F7、F8 改寫為 CatToolbox 要實作的協定；移除瀏覽器快速啟動範本、系統匣選單、REST `/api/status` | 只改文件，沒有程式變更。未驗證：CatToolbox 的電腦控制與快速啟動在實機上的結果 |
 | 2026-12-16 | 裝置端 Wi-Fi 設定（F9／M9）列為完成 | Pi 3A+ 實機可正常運作（貢獻者回報）；CM4 先前已於 12-10 確認 |
 | 2026-12-17 | 開機改用 PCIe 轉接卡（拉低 `WAKE#`），不做 WoL。移除 UI 的開機按鈕、喚醒中狀態與 MAC／重試／等待設定，以及 riserbotd 的 `pc.mac`、`pc.wakeRetries`、`pc.wakeTimeout`；contracts 的 `pc.wake` 與 `waking` 保留給 PCIe 版。做法見 plan.md F2。**取代** 2026-11「電腦開機改用 WoL + 桌面端」的 WoL 部分 | PC（WSL）：riserbotd ctest 13 項、前端 ctest 2 項與 `check.sh` 通過。未驗證：Pi 實機；PCIe 開機本身尚未實作 |
+| 2026-12-18 | 前端由 Qt 6 Quick 改為 C++17 + Slint 1.18、riserbot-ui-common 移除 Qt 相關程式 | Pi 實機（linuxkms、riserbotd 對接）、.po 翻譯與中文字型尚未完成／驗證 |
 
 ## 下一步
 

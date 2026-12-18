@@ -2,7 +2,7 @@
 
 本文件是 RiserBot 的程式碼風格，由 [AGENTS.md](../AGENTS.md) 引用，規則以此檔為準。
 
-Based on the Google C++ Style Guide ([zh-TW translation](https://github.com/SLMT/google-cpp-style-guide-zh-tw)), simplified. The translation has not yet covered the comments and formatting chapters, so those rules are this project's own. Applies to the C backend and the C++ (Qt) code; QML follows the existing files.
+Based on the Google C++ Style Guide ([zh-TW translation](https://github.com/SLMT/google-cpp-style-guide-zh-tw)), simplified. The translation has not yet covered the comments and formatting chapters, so those rules are this project's own. Applies to the C backend and the C++ (Slint) code; `.slint` files follow the existing files.
 
 **File layout**
 
@@ -10,15 +10,15 @@ Based on the Google C++ Style Guide ([zh-TW translation](https://github.com/SLMT
 - File names: C files `snake_case`; C++ files `PascalCase` = the class name (matches the existing `src/` in `riserbot-frontend`).
 - `.h` holds only what other files need: types, declarations, a comment on each public function. Everything else is `static` in the `.c`/`.cpp`. No function bodies or variable definitions in a `.h` (except trivial inline / templates).
 - Every `.h` has a guard `RISERBOT_<DIR>_<FILE>_H_`, e.g. `RISERBOT_BACKEND_CONFIG_H_`, closed with `#endif  // RISERBOT_BACKEND_CONFIG_H_` (replaces `#pragma once`).
-- Include order, a blank line between groups, alphabetical inside a group: own `.h` → C system (`<stdio.h>`) → C++ / Qt (`<QString>`) → third-party (`"mongoose.h"`) → project `.h`. No `..` in paths.
+- Include order, a blank line between groups, alphabetical inside a group: own `.h` → C system (`<stdio.h>`) → C++ standard library (`<string>`) → third-party (`"mongoose.h"`, `<slint.h>`) → project `.h`. No `..` in paths.
 - Do not forward-declare when including the header is enough.
-- Existing files that still use `#pragma once` or other old habits (the Qt UI in `riserbot-frontend`) are converted when they are next touched, not in a bulk change.
+- Existing files that still use `#pragma once` or other old habits in `riserbot-frontend` are converted when they are next touched, not in a bulk change.
 
 **Naming**
 
 | What | C | C++ |
 |---|---|---|
-| Functions | `module_verb_noun()`, prefix = module (`config_set`, `pm_tick`) | `camelCase()` (Qt style) |
+| Functions | `module_verb_noun()`, prefix = module (`config_set`, `pm_tick`) | `camelCase()` |
 | Types | `snake_case` (`pm_state`, `pomodoro`) | `PascalCase` |
 | Variables | `snake_case` | `camelCase`; members `m_name` |
 | Globals / file statics | `g_name` | avoid; if needed `g_name` |

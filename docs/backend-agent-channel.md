@@ -126,8 +126,6 @@ WSL2 預設會把 Windows 的 `localhost:8000` 轉進 WSL。連不到時改試 `
 
 溫度為 null 時 `RiserbotClient` 會轉成 -1，畫面顯示「-1°C」。改成顯示「--」：
 
-`riserbot-frontend` 的 `qml/components/PcCard.qml`（CPU、GPU 兩處）與 `qml/pages/PcPage.qml`（兩處）
-
 ```qml
 // 改前
 subText: qsTr("%1°C").arg(Pc.cpuTemp)

@@ -32,7 +32,7 @@ This repository is the entry point of the project: plan, coding style, history a
 ```mermaid
 flowchart LR
     subgraph PI["RiserBot (Raspberry Pi OS Lite)"]
-        UI["riserbot-frontend<br/>Qt 6 QML (MVVM)"] <-->|"Unix socket + NDJSON"| BE["riserbotd<br/>C + Mongoose"]
+        UI["riserbot-frontend<br/>C++17 + Slint (MVVM)"] <-->|"Unix socket + NDJSON"| BE["riserbotd<br/>C + Mongoose"]
     end
     DESK["CatToolbox<br/>(Windows)"] <-->|"WebSocket /ws/agent"| BE
     BE -.->|"PCIe power-on (planned)"| DESK
@@ -43,7 +43,7 @@ flowchart LR
 ## Tech stack
 | Part | Technology |
 |---|---|
-| Pi frontend | Qt 6 Quick: QML views + C++ ViewModels (MVVM), eglfs |
+| Pi frontend | C++17 + [Slint](https://slint.dev) 1.18 (MVVM): `.slint` views + C++ ViewModels, linuxkms |
 | Display | An 800×480 panel; the UI is designed at 800×480 and scales proportionally to other sizes |
 | Pi backend | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS (HTTP, WebSocket, HTTPS client, UDP) |
 | Desktop agent | [CatToolbox](https://github.com/minexo79/CatToolbox) (Windows, separate project) |
@@ -54,7 +54,7 @@ flowchart LR
 | Repository | Contents |
 |---|---|
 | [riserbot](https://github.com/the-riser-bot/riserbot) | This repository: plan, UI plan, coding style, history, logo and images |
-| [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI: QML views + C++ ViewModels |
+| [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI: Slint views + C++ ViewModels |
 | [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd, udev and polkit rules |
 | [riserbot-device](https://github.com/the-riser-bot/riserbot-device) | Pi environment setup (run from the PC), start and stop scripts (run on the Pi) |
 | [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | Former desktop agent, replaced by [CatToolbox](https://github.com/minexo79/CatToolbox) |
@@ -77,7 +77,7 @@ Already cloned without it? Run `git submodule update --init`.
 
 ## Runtime
 - Official Raspberry Pi OS Lite 64-bit (trixie, no desktop environment); set up the development environment with [`setup-pi.sh`](https://github.com/the-riser-bot/riserbot-device/blob/master/setup-pi.sh). The production image and OTA will be integrated through [rpiota](https://github.com/minexo79/rpiota)
-- Packages: Qt 6 (qtbase, qtdeclarative), `avahi-daemon`; no Wayland compositor needed
+- Packages: Slint C++ SDK 1.18 (linuxkms + libinput), `fonts-noto-cjk`, `avahi-daemon`; no Wayland compositor needed
 - Desktop agent: [CatToolbox](https://github.com/minexo79/CatToolbox), Windows 10/11
 
 ## Progress
