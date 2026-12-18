@@ -2,12 +2,12 @@
 
 狀態：**已實作**（2026-12-10，`src/pc.{h,c}`、`ws_agent.{h,c}`、`rest_api.{h,c}`，測試 `test_pc.c`、`test_config.c`、`test_agent.py`）；以下為當初的交接內容，行為以程式與 schema 為準。與交接不同處：同一個埠另提供 `GET／POST /api/config`（M1）
 
-本文可單獨交給後端實作者。桌面端（[riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop)）已照同一份協定實作，目前只對它自己的假伺服器驗證過。
+本文可單獨交給後端實作者。桌面端（[CatToolbox](https://github.com/minexo79/CatToolbox)）照同一份協定實作。
 
 ## 目標
 
 ```
-Windows: riserbot-desktop ──ws://<host>:8000/ws/agent──> riserbotd ──Unix socket──> riserbot-frontend
+Windows: CatToolbox ──ws://<host>:8000/ws/agent──> riserbotd ──Unix socket──> riserbot-frontend
 ```
 
 riserbotd 收下桌面端的狀態，轉成 UI 已經看得懂的 `pc.connection`、`pc.stats`。UI 的解析不用改（`RiserbotClient.cpp`）。
@@ -105,13 +105,9 @@ cd riserbot-frontend
 
 Windows：
 
-```powershell
-.\riserbot-desktop\scripts\dev.ps1 --host localhost --token dev-token-1234
-```
+在 CatToolbox 的連線設定填 host `localhost`、token `dev-token-1234`（設定方式見 CatToolbox 自己的文件）。
 
 WSL2 預設會把 Windows 的 `localhost:8000` 轉進 WSL。連不到時改試 `127.0.0.1`，或確認 `.wslconfig` 沒有關掉 `localhostForwarding`。
-
-桌面端是單一實例：測新參數前先從系統匣「結束」舊的那個。
 
 驗收：UI 狀態列 PC 圖示亮起、電腦頁數值每秒更新；關掉桌面端後 UI 顯示離線；重啟 riserbotd 後桌面端自動重連。
 

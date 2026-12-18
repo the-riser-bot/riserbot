@@ -39,12 +39,12 @@ flowchart LR
 ## 3. Pi 端
 
 ### 3.1 執行環境
-- 螢幕：DSI 觸控螢幕，800×480 橫式；官方 7 吋螢幕預設由 `display_auto_detect` 偵測；CM4 接 DSI0 時才需在 `/boot/firmware/config.txt` 加一行 `dtoverlay=vc4-kms-dsi-7inch,dsi0`（`setup-pi.sh` 設 `PI_DSI_PORT=dsi0` 時會加）；不改 `cmdline.txt`，也不設觸控旋轉。M0 顯示與觸控已由貢獻者在實機確認（2026-12-09）
+- 螢幕：DSI 觸控螢幕，800×480 橫式；官方 7 吋螢幕預設由 `display_auto_detect` 偵測；CM4 接 DSI0 時才需在 `/boot/firmware/config.txt` 加一行 `dtoverlay=vc4-kms-dsi-7inch,dsi0`（需手動加入；`scripts/setup-dev.sh` 目前不改開機設定）；不改 `cmdline.txt`，也不設觸控旋轉。M0 顯示與觸控已由貢獻者在實機確認（2026-12-09）
 - 背光：`/sys/class/backlight/*/brightness`（實機節點 `0-0045`，`max_brightness` 255）。riserbotd 啟動時掃描第一個節點，每秒把 `system.brightness`（0–100）換算後寫入，結果不低於 30% 的原始值（實機低於 30% 面板會變得更暗；夜間減半後也套用，所以設定頁滑桿 0–30 都等於 30%）；`system.nightDim` 開啟時，`nightFrom`–`nightTo`（含頭不含尾，可跨午夜）內亮度減半，用 Pi 的本地時間。`riserbot` 群組的寫入權限由 udev 規則（`riserbot-backend` 的 `system/udev/`）提供
 - Slint 以 linuxkms 後端直接全螢幕輸出，觸控用 libinput，不需要桌面環境或 compositor
 - 套件：Slint C++ SDK 1.18（預編譯包含 KMS 與 libinput，或由原始碼建置需 Rust）、`fonts-noto-cjk`、`avahi-daemon`
-- `riserbot-frontend.service`、`riserbotd.service` 由 systemd 管理，當掉自動重啟（**尚未實作**，目前用 `riserbot-device` 的 `start-pi.sh`／`stop-pi.sh` 手動啟停）
-- 開發環境：燒官方 Raspberry Pi OS Lite 64-bit（trixie）後，在 PC 執行 `riserbot-device` 的 `setup-pi.sh`，透過 ssh 安裝上述套件、編譯工具與 rsync/gdbserver/socat。riserbotd 在 PC 交叉編譯後以 rsync / ssh 部署；riserbot-frontend 將原始碼同步到 Pi 上建置
+- `riserbot-frontend.service`、`riserbotd.service` 由 systemd 管理，當掉自動重啟（**尚未實作**，目前用本 repo 的 `scripts/start-pi.sh`／`scripts/stop-pi.sh` 手動啟停）
+- 開發環境：燒官方 Raspberry Pi OS Lite 64-bit（trixie）後，在該 Pi 上直接執行本 repo 的 `scripts/setup-dev.sh`，安裝上述套件、編譯工具與 rsync/gdbserver/socat，並 clone、建置前後端；之後用 `scripts/start-pi.sh`／`scripts/stop-pi.sh` 啟停。PC 交叉編譯與 rsync 部署仍由各 repo 自己的 `deploy.sh` 處理
 - 正式映像與 OTA：之後由 [rpiota](https://github.com/minexo79/rpiota) 整合，本專案不自建映像
 
 ### 3.2 riserbotd
@@ -87,7 +87,7 @@ flowchart LR
 
 ## 4. 桌面端（CatToolbox）
 
-桌面端是 [CatToolbox](https://github.com/minexo79/CatToolbox)（Windows），取代原本自建的 `riserbot-desktop`。它的 UI、分層、翻譯與平台實作由 CatToolbox 自己的文件管理；本節只列 RiserBot 需要它做的事，介面以 `riserbot-contracts` 的 `agent.schema.json` 為準。
+桌面端是 [CatToolbox](https://github.com/minexo79/CatToolbox)（Windows），是 RiserBot 的 PC 端，不屬於本專案的 repo。它的 UI、分層、翻譯與平台實作由 CatToolbox 自己的文件管理；本節只列 RiserBot 需要它做的事，介面以 `riserbot-contracts` 的 `agent.schema.json` 為準。
 
 | 功能 | 通道 | CatToolbox 要做的 |
 |---|---|---|

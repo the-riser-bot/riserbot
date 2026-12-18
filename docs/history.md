@@ -22,8 +22,7 @@
 |---|---|
 | riserbot-frontend | 五個頂層頁、App 畫面（天氣、日曆、設定、番茄鐘設定、除錯記錄）、頂邊下拉快速面板、Wi-Fi 設定與 IP 顯示、在 Pi 上設定桌面端連線 token、`--backend mock\|socket` |
 | riserbotd | UI IPC、設定、番茄鐘、Wi-Fi、背光、桌面端通道 `/ws/agent`、REST `/api/config`。沒有：天氣、日曆、PCIe 開機、模組、`/api/status`、`/api/pair`、systemd unit |
-| riserbot-desktop | Windows：連線、狀態回報、控制指令、快速啟動編輯、電腦資訊、除錯頁、狀態列、`deploy.ps1` 打包 zip。Linux／macOS 未做 |
-| riserbot-device | `setup-pi.sh`（在 PC 執行，透過 ssh 設定 Pi）、`start-pi.sh`、`stop-pi.sh`（在 Pi 上執行） |
+| scripts/（本 repo） | `setup-dev.sh`（在開發用的 Pi 上安裝套件、建立群組與目錄、clone 並建置前後端）、`start-pi.sh`、`stop-pi.sh`（啟停前後端）。**尚未在 Pi 上執行過** |
 | 硬體、機構、模組韌體 | 不在本次整理範圍；模組開發板是獨立專案 `RiserBot-g0mod-dev` |
 
 2026-12-11 在 Windows PC（Qt 6.8.3 MinGW，offscreen）全新建置：前端建置成功、ctest 2/2；桌面端建置成功、ctest 3/4。失敗的是 `tst_agentcontroller` 的 `reportsAndExecutes`（第 182 行預期 `not_found`，實際 `unknown_id`），原因未查。後端這次沒有建置（需要 Linux／WSL）。QML 測試與畫面沒有重跑。
@@ -129,6 +128,7 @@
 | 2026-12-16 | 桌面端定為 CatToolbox，取代 `riserbot-desktop`：plan.md §4、F7、F8 改寫為 CatToolbox 要實作的協定；移除瀏覽器快速啟動範本、系統匣選單、REST `/api/status` | 只改文件，沒有程式變更。未驗證：CatToolbox 的電腦控制與快速啟動在實機上的結果 |
 | 2026-12-16 | 裝置端 Wi-Fi 設定（F9／M9）列為完成 | Pi 3A+ 實機可正常運作（貢獻者回報）；CM4 先前已於 12-10 確認 |
 | 2026-12-17 | 開機改用 PCIe 轉接卡（拉低 `WAKE#`），不做 WoL。移除 UI 的開機按鈕、喚醒中狀態與 MAC／重試／等待設定，以及 riserbotd 的 `pc.mac`、`pc.wakeRetries`、`pc.wakeTimeout`；contracts 的 `pc.wake` 與 `waking` 保留給 PCIe 版。做法見 plan.md F2。**取代** 2026-11「電腦開機改用 WoL + 桌面端」的 WoL 部分 | PC（WSL）：riserbotd ctest 13 項、前端 ctest 2 項與 `check.sh` 通過。未驗證：Pi 實機；PCIe 開機本身尚未實作 |
+| 2026-12-18 | 不再維護 `riserbot-desktop` 與 `riserbot-device`：文件移除相關敘述，PC 端統一導向 CatToolbox；`setup-pi.sh`、`start-pi.sh`、`stop-pi.sh` 改為本 repo `scripts/` 的 `setup-dev.sh`、`start-pi.sh`、`stop-pi.sh`（在開發用的 Pi 上直接執行，不再透過 ssh）。**取代** 2026-12-11／12-16 關於 `riserbot-device` 腳本的列。新腳本沒有搬舊檔（舊 repo 已無法取得），是重寫的：不含顯示器 overlay（`PI_DSI_PORT`）、不含 PC 交叉編譯與 sysroot | 只在 Windows Git Bash 驗證：`bash -n`、錯誤路徑、以假的 `riserbotd`／`riserbot-frontend` 跑完啟動、重複啟動被拒、停止。**未驗證（需 Pi）**：apt 套件名稱、Slint 前端能否由 `cmake` 直接建置、建置輸出路徑 `build/dev`、前端參數 `--backend socket`、linuxkms 啟動 |
 | 2026-12-18 | 前端由 Qt 6 Quick 改為 C++17 + Slint 1.18、riserbot-ui-common 移除 Qt 相關程式 | Pi 實機（linuxkms、riserbotd 對接）、.po 翻譯與中文字型尚未完成／驗證 |
 
 ## 下一步
@@ -136,6 +136,6 @@
 1. 用 CatToolbox 連 Pi 上的 riserbotd，在觸控螢幕上實測控制指令與快速啟動；同時看 12-11 的新 UI（下拉面板、首頁）。
 2. M3 PCIe 開機：先在目標主機板驗證 S5 時拉低 `WAKE#` 能開機，再做轉接卡與軟體（plan.md F2）。
 3. systemd unit（`riserbot-frontend.service`、`riserbotd.service`）還沒寫，M0「開機自動啟動」因此未完成。
-4. `riserbot-device` 和 `riserbot-backend` 的 `system/` 規則檔重複，決定要留哪一份。
+4. 在 Pi 上實際跑 `scripts/setup-dev.sh`、`start-pi.sh`、`stop-pi.sh`（見 2026-12-18「不再維護」那一列），並決定要不要把顯示器 overlay（`PI_DSI_PORT`）加回 `setup-dev.sh`。
 
 riserbotd 目前「只存值、尚無效果」：`locale`（只存與廣播 `config.changed`）。`config.json` 的 `agent.token` 以明文存於權限 600 的檔案。

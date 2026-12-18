@@ -14,7 +14,7 @@ This repository is the entry point of the project: plan, coding style, history a
 
 ## Features (v1)
 - **Weather**: Open-Meteo, current conditions and 6-day forecast
-- **PC control**: power-on through a PCIe card (planned); shutdown, volume, brightness and hotkeys run through the desktop agent
+- **PC control**: power-on through a PCIe card (planned); shutdown, volume, brightness and hotkeys run through CatToolbox
 - **Calendar alerts**: CatToolbox on the PC fetches Google Calendar and Outlook events and pushes them to the Pi
 - **Pomodoro**: focus/break cycles
 - **PC status**: CPU/GPU/RAM/disk/network
@@ -46,9 +46,9 @@ flowchart LR
 | Pi frontend | C++17 + [Slint](https://slint.dev) 1.18 (MVVM): `.slint` views + C++ ViewModels, linuxkms |
 | Display | An 800×480 panel; the UI is designed at 800×480 and scales proportionally to other sizes |
 | Pi backend | C + [Mongoose](https://github.com/cesanta/mongoose) + mbedTLS (HTTP, WebSocket, HTTPS client, UDP) |
-| Desktop agent | [CatToolbox](https://github.com/minexo79/CatToolbox) (Windows, separate project) |
+| PC client | [CatToolbox](https://github.com/minexo79/CatToolbox) (Windows, separate project; it is not part of these repositories) |
 | Module firmware | C/C++, STM32C071 |
-| Protocol | UI ↔ riserbotd: Unix socket + NDJSON; desktop ↔ riserbotd: WebSocket + JSON ([riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts)) |
+| Protocol | UI ↔ riserbotd: Unix socket + NDJSON; CatToolbox ↔ riserbotd: WebSocket + JSON ([riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts)) |
 
 ## Repositories
 | Repository | Contents |
@@ -56,14 +56,12 @@ flowchart LR
 | [riserbot](https://github.com/the-riser-bot/riserbot) | This repository: plan, UI plan, coding style, history, logo and images |
 | [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI: Slint views + C++ ViewModels |
 | [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd, udev and polkit rules |
-| [riserbot-device](https://github.com/the-riser-bot/riserbot-device) | Pi environment setup (run from the PC), start and stop scripts (run on the Pi) |
-| [riserbot-desktop](https://github.com/the-riser-bot/riserbot-desktop) | Former desktop agent, replaced by [CatToolbox](https://github.com/minexo79/CatToolbox) |
-| [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts) | JSON schemas of the protocol, used by the three code repositories |
-| [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) | Colours, icons and fonts shared by the Pi UI and the desktop agent |
+| [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts) | JSON schemas of the protocol, used by the two code repositories |
+| [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) | Colours, icons and fonts used by the Pi UI |
 | [riserbot-hardware](https://github.com/the-riser-bot/riserbot-hardware) | Carrier board, hub, power, pogo interface, BOM |
 | [riserbot-mechanical](https://github.com/the-riser-bot/riserbot-mechanical) | Mechanical design (MD: 3D models / ME: drawings, materials) |
 
-The code repositories (frontend, backend, desktop) use git submodules, so clone them with `--recursive`:
+The code repositories (frontend, backend) use git submodules, so clone them with `--recursive`:
 ```bash
 git clone --recursive https://github.com/the-riser-bot/riserbot-frontend.git
 ```
@@ -74,17 +72,28 @@ Already cloned without it? Run `git submodule update --init`.
 - [`renders/`](renders/): product renders
 - [`photos/`](photos/): photos of the real device
 - [`diagrams/`](diagrams/): system architecture diagrams, wiring diagrams
+- [`scripts/`](scripts/): development environment setup, start and stop scripts
+
+## Development environment
+Run these on the Pi (Raspberry Pi OS Lite 64-bit, trixie) that you develop on; they work directly on that machine, not over ssh.
+
+```bash
+./scripts/setup-dev.sh   # install packages, create groups and directories, clone and build frontend and backend
+./scripts/start-pi.sh    # start riserbotd, then riserbot-frontend (both in the background)
+./scripts/stop-pi.sh     # stop them
+```
+By default `riserbot-frontend` and `riserbot-backend` are cloned next to this repository (change it with `RISERBOT_WORKSPACE`). Logs and pid files are in `~/.local/state/riserbot`. The PC client is [CatToolbox](https://github.com/minexo79/CatToolbox); its own setup is in its repository.
 
 ## Runtime
-- Official Raspberry Pi OS Lite 64-bit (trixie, no desktop environment); set up the development environment with [`setup-pi.sh`](https://github.com/the-riser-bot/riserbot-device/blob/master/setup-pi.sh). The production image and OTA will be integrated through [rpiota](https://github.com/minexo79/rpiota)
+- Official Raspberry Pi OS Lite 64-bit (trixie, no desktop environment); set up the development environment with [`scripts/setup-dev.sh`](scripts/setup-dev.sh). The production image and OTA will be integrated through [rpiota](https://github.com/minexo79/rpiota)
 - Packages: Slint C++ SDK 1.18 (linuxkms + libinput), `fonts-noto-cjk`, `avahi-daemon`; no Wayland compositor needed
-- Desktop agent: [CatToolbox](https://github.com/minexo79/CatToolbox), Windows 10/11
+- PC client: [CatToolbox](https://github.com/minexo79/CatToolbox), Windows 10/11
 
 ## Progress
 | Feature | Status |
 |---|---|
 | Pomodoro, Wi-Fi setup, language switching | Working |
-| PC control, PC status, quick launch | Implemented (Windows agent); end-to-end testing on real hardware is not finished |
+| PC control, PC status, quick launch | Implemented (CatToolbox on Windows); end-to-end testing on real hardware is not finished |
 | Weather, calendar | Implemented in riserbotd, verified on PC; not verified on the Pi |
 | Expansion modules | UI only (mock data), no backend yet |
 | PCIe power-on | Not started |

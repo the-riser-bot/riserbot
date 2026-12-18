@@ -1,6 +1,6 @@
 # AGENTS.md
 
-RiserBot: a Raspberry Pi CM4 monitor-riser desktop assistant. Pi side is C++17 + Slint (MVVM) + a C/Mongoose backend; desktop side is [CatToolbox](https://github.com/minexo79/CatToolbox) (Windows, separate project); protocol is WebSocket + JSON.
+RiserBot: a Raspberry Pi CM4 monitor-riser desktop assistant. Pi side is C++17 + Slint (MVVM) + a C/Mongoose backend; the PC client is [CatToolbox](https://github.com/minexo79/CatToolbox) (Windows, separate project, not part of these repositories); protocol is WebSocket + JSON.
 These rules apply to every contributor, human or AI, in every `riserbot-*` repository.
 
 This repository (`riserbot`) holds the plan and the rules; the code lives in the other repositories listed in [README.md](README.md#repositories).
@@ -29,9 +29,10 @@ This repository (`riserbot`) holds the plan and the rules; the code lives in the
 
 ## Where to change things
 
-- Protocol: only edit schemas in [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts); UI, backend and desktop implement from them, each through its `external/contracts` submodule (update the submodule after changing a schema).
-- Colours, icons and fonts shared by the Pi UI and the desktop agent: [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) (`external/ui-common` submodule).
+- Protocol: only edit schemas in [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts); UI and backend implement from them, each through its `external/contracts` submodule (update the submodule after changing a schema).
+- Colours, icons and fonts used by the Pi UI: [riserbot-ui-common](https://github.com/the-riser-bot/riserbot-ui-common) (`external/ui-common` submodule).
 - State is sent as codes; text is translated in Slint with `@tr()`. Update `i18n/riserbot_zh_TW.ts` (and run `scripts/gen-i18n.js`) in `riserbot-frontend` with every new string.
+- Development environment: `scripts/setup-dev.sh` installs and builds frontend and backend on the Pi; `scripts/start-pi.sh` and `scripts/stop-pi.sh` start and stop them. They live in this repository's `scripts/`; keep their file-header flowchart and English `==> [n/N]` progress output when you change them.
 - Verify the Pi UI on PC with the mock backend: `scripts/dev.sh` in `riserbot-frontend`, screenshots via `scripts/shot.sh`.
 - Settings and secrets live in `/etc/riserbot/config.json` on the Pi; never put them in code or commits.
 
@@ -47,4 +48,4 @@ Follow [docs/coding-style.md](docs/coding-style.md): file layout (`.h`/`.cpp`), 
 - Check licences before adding libraries, fonts or assets.
 - When behaviour changes, update the matching doc in the same change.
 - One commit per finished item when a request has several items.
-- Project-wide docs go in `docs/` of `riserbot`; its root keeps only README, AGENTS, `docs/` and the image folders (`logo/`, `renders/`, `photos/`, `diagrams/`).
+- Project-wide docs go in `docs/` of `riserbot`; its root keeps only README, AGENTS, `docs/`, `scripts/` and the image folders (`logo/`, `renders/`, `photos/`, `diagrams/`).
