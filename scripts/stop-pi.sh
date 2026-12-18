@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# 停止 start-pi.sh 啟動的 riserbot-frontend 與 riserbotd（只動 pid 檔記錄的行程）。
+# Stop riserbot-frontend and riserbotd started by start-pi.sh (only processes recorded in the pid files).
 #
 #   ./scripts/stop-pi.sh [all|backend|frontend]
 #     │
-#     ├─ [1/2] 先停前端：SIGTERM，最多等 5 秒，還活著才 SIGKILL
-#     └─ [2/2] 再停後端：同上，並清掉殘留的 frontend.sock
+#     ├─ [1/2] stop the frontend: SIGTERM, wait up to 5 s, SIGKILL only if still alive
+#     └─ [2/2] stop the backend: same, then remove a leftover frontend.sock
 #
-# 順序是前端先、後端後，避免前端在後端消失後不斷重連。
+# The frontend goes first so it does not keep reconnecting after the backend is gone.
 
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
@@ -14,7 +14,7 @@ WHAT="${1:-all}"
 case "$WHAT" in all|backend|frontend) ;; -h|--help) sed -n '2,9p' "${BASH_SOURCE[0]}"; exit 0 ;;
   *) die "usage: stop-pi.sh [all|backend|frontend]" ;; esac
 
-stop_one() { # <名稱>
+stop_one() { # <name>
   local name="$1" pid
   if ! pid="$(running_pid "$name")"; then say "$name is not running"; return 0; fi
   say "stopping $name (pid $pid)"
