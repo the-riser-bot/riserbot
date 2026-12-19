@@ -1,12 +1,12 @@
 # RiserBot 開發規劃
 
-> v0.11（2026-12-11）｜Raspberry Pi CM4 + Raspberry Pi OS Lite 64-bit｜DSI 觸控螢幕 800×480｜增高架外型
+> v0.12（2026-12-19）｜Raspberry Pi CM4 + [riserbot-os](https://github.com/the-riser-bot/riserbot-os)（Buildroot，64-bit）｜DSI 觸控螢幕 800×480｜增高架外型
 >
 > 本文是規格，包含還沒實作的部分；目前做到哪裡見 [history.md](history.md) 的「目前成果」。
 
 ## 1. 範圍
 
-v1 要做 F1 天氣顯示、F2 電腦控制、F3 日曆通知、F4 番茄鐘、F5 電腦狀態資訊、F6 擴充模組管理、F7 語言設定（繁體中文 / English）、F8 快速開啟應用程式、F9 裝置端 Wi-Fi 設定、F10 鎖定畫面、F11 初始設定，規格見 §5。
+v1 要做 F1 天氣顯示、F2 電腦控制、F3 日曆通知、F4 番茄鐘、F5 電腦狀態資訊、F6 擴充模組管理、F7 語言設定（繁體中文 / 簡體中文 / English）、F8 快速開啟應用程式、F9 裝置端 Wi-Fi 設定、F10 鎖定畫面、F11 初始設定、F12 系統更新提示，規格見 §5。
 
 暫緩：AI 語音助理（類似絕區零的 Fairy）、藍牙喇叭、擴充模組硬體本體。
 
@@ -43,9 +43,9 @@ flowchart LR
 - 背光：`/sys/class/backlight/*/brightness`（實機節點 `0-0045`，`max_brightness` 255）。riserbotd 啟動時掃描第一個節點，每秒把 `system.brightness`（0–100）換算後寫入，結果不低於 30% 的原始值（實機低於 30% 面板會變得更暗；夜間減半後也套用，所以設定頁滑桿 0–30 都等於 30%）；`system.nightDim` 開啟時，`nightFrom`–`nightTo`（含頭不含尾，可跨午夜）內亮度減半，用 Pi 的本地時間。`riserbot` 群組的寫入權限由 udev 規則（`riserbot-backend` 的 `system/udev/`）提供
 - Slint 以 linuxkms 後端直接全螢幕輸出，觸控用 libinput，不需要桌面環境或 compositor
 - 套件：Slint C++ SDK 1.18（預編譯包含 KMS 與 libinput，或由原始碼建置需 Rust）、`fonts-noto-cjk`、`avahi-daemon`
-- `riserbot-frontend.service`、`riserbotd.service` 由 systemd 管理，當掉自動重啟（**尚未實作**，目前用本 repo 的 `scripts/start-pi.sh`／`scripts/stop-pi.sh` 手動啟停）
+- 開機自動啟動：riserbot-os 以 SysV init 啟動，`S95riserbotd` 先於 `S96riserbot-frontend`；實機確認可用（使用者回報，2026-12-19）。riserbot-os 沒有 systemd，所以不做 `.service`；**當掉自動重啟尚未實作**。Raspberry Pi OS 的開發環境仍用本 repo 的 `scripts/start-pi.sh`／`scripts/stop-pi.sh` 手動啟停
 - 開發環境：燒官方 Raspberry Pi OS Lite 64-bit（trixie）後，在該 Pi 上直接執行本 repo 的 `scripts/setup-dev.sh`，安裝上述套件、編譯工具與 rsync/gdbserver/socat，並 clone、建置前後端；之後用 `scripts/start-pi.sh`／`scripts/stop-pi.sh` 啟停。PC 交叉編譯與 rsync 部署仍由各 repo 自己的 `deploy.sh` 處理
-- 正式映像與 OTA：之後由 [rpiota](https://github.com/minexo79/rpiota) 整合，本專案不自建映像
+- 正式映像與 OTA：由 [riserbot-os](https://github.com/the-riser-bot/riserbot-os) 提供（Buildroot 映像 `.img.xz`，OTA 用 SWUpdate 的 `.swu`，在 `http://riserbot-os.local:8080` 的自製網頁上傳後重新開機，或由 CatToolbox 的 OTA 流程上傳）。**取代** 2026-11-27 的 rpiota 方案。映像與 OTA 在 Raspberry Pi 3A+ 實機確認可用，含自製網頁與 CatToolbox 兩種上傳流程、OTA 失敗回復與雙分割區行為（使用者回報，2026-12-19）
 
 ### 3.2 riserbotd
 | 模組 | 職責 |
@@ -80,7 +80,7 @@ flowchart LR
 |---|---|
 | View | `src/view/**/*.slint`：頂層頁（Home、PC、Apps、Modules、Others，左右滑動切換）、App 全螢幕畫面（天氣、日曆、番茄鐘設定、系統設定、除錯記錄）、頂端下滑快速面板（`QuickPanel`）、對話框與離線橫幅 |
 | ViewModel | `src/viewmodel/*ViewModel.{h,cpp}` 與 `viewmodels.slint`：Slint global `XxxVM` 暴露 `in` 屬性與 callback，C++ ViewModel 格式化資料並將 callback 轉為後端指令 |
-| Model | `src/model/`（不依賴 Slint）：`IBackend` 介面、`MockBackend`（PC 開發）、`SocketBackend`（`UnixSocket` 連 `/run/riserbot/frontend.sock`，逐行解析 NDJSON 並分派給 listener）；**`SocketBackend` 僅對測試內假 server 驗證過，尚未在 Pi 實機對接 `riserbotd`** |
+| Model | `src/model/`（不依賴 Slint）：`IBackend` 介面、`MockBackend`（PC 開發）、`SocketBackend`（`UnixSocket` 連 `/run/riserbot/frontend.sock`，逐行解析 NDJSON 並分派給 listener）；**`SocketBackend` 在 riserbot-os 實機對接 `riserbotd`，天氣與日曆確認可用（使用者回報，2026-12-19）；電腦狀態、音量與快速啟動 12-18 的問題也已解決（使用者回報，2026-12-19）** |
 
 - 設計尺寸：800×480（5:3），其他尺寸依比例縮放
 - 開發：PC 上用 `scripts/dev.sh`（Linux）或 `scripts/build.ps1`（Windows MSVC）搭配 `MockBackend`；部署到 Pi 時以 `scripts/deploy.sh` 同步原始碼到 Pi 上建置（**尚未在實機驗證**）
@@ -117,9 +117,12 @@ sequenceDiagram
 ## 5. 功能規格
 
 ### F1 天氣顯示（Open-Meteo）
-- 使用免費方案的 Current Weather + 5 Day / 3 Hour Forecast；需要逐時或 8 天預報時再改 One Call API 3.0（每天 1,000 次免費，需綁卡）
+- 來源 Open-Meteo（2026-12-16 取代 OpenWeather）：單一請求 `/v1/forecast`，只抓 6 天；描述文字由 riserbotd 依 WMO code 與 `locale` 產生
 - 每 15 分鐘更新；斷網時顯示快取資料與更新時間
 - 設定：經緯度（不需 API key；免費 API 限非商業用途，資料 CC BY 4.0 需署名）
+- 天氣頁（單頁、不捲動）：上方今日天氣＋接下來 6 小時（溫度、天氣圖示、降雨機率，riserbotd 最多送 12 小時，`weather.hourly`）；左下五天預報；右下空氣品質（US AQI 與等級、PM2.5／PM10，`weather.air`）與日出／日落（`weather.sun`）。空氣品質用另一個主機 `air-quality-api.open-meteo.com`，失敗時保留舊值；環境變數 `RISERBOT_AIR_URL` 可改或停用
+- 快取檔 7 行（舊的 5 行快取仍可讀）；訊息見 `weather.schema.json`
+- 已在 riserbot-os 實機確認（使用者回報，2026-12-19）；riserbot-os 內建 CA 憑證，HTTPS 才驗證得過。WMO code 對應表（`weather_code`）已確認可用
 
 ### F2 電腦控制
 - 開機：Pi 經 PCIe 轉接卡喚醒 PC，見下方「PCIe 開機」（**尚未實作**，UI 目前沒有開機按鈕）
@@ -170,6 +173,8 @@ flowchart TD
 
 ### F3 日曆通知（由 CatToolbox 抓取）
 CatToolbox（Windows）負責 OAuth 登入、抓 Google Calendar 與 Outlook、合併未來 7 天的行程，經 `/ws/agent` 以 `calendar.events` 分批推給 riserbotd（格式見 `agent.schema.json`）。riserbotd 驗證、快取並推給 UI；提醒在事件前 N 分鐘由 UI 跳出。token 與 client secret 不送到 Pi。PC 關機期間沒有新行程，Pi 繼續顯示最後一次收到的清單。
+
+日曆顯示在 riserbot-os 實機確認（使用者回報，2026-12-19）；真的 CatToolbox 推送與 Google／Outlook 行程的端到端結果沒有紀錄，PC 關機時顯示快取則靠 `calendar-cache.json`。
 
 決定與取捨見 [2026-12-16 設計](superpowers/specs/2026-12-16-weather-calendar-design.md)，桌面端實作見[交接文件](superpowers/specs/2026-12-16-cattoolbox-calendar-handoff.md)。
 
@@ -222,13 +227,14 @@ sequenceDiagram
 已抽出成獨立專案 `RiserBot-g0mod-dev`（與各 `riserbot-*` repo 同層的目錄，自有 git），規格見該專案 `docs/spec.md`。模組 MCU 的決定（STM32C071）不因此改變。
 
 ### F7 語言設定（繁體中文 / English）
-- 設定值 `locale`：`zh_TW`（預設）或 `en`，存在 Pi 的 `config.json`；在 Pi 設定頁切換，切換後立即生效、不需重開
+- 設定值 `locale`：`zh_TW`（預設）、`zh_CN`（簡體，2026-12-19 新增）或 `en`，存在 Pi 的 `config.json`；在 Pi 設定頁切換，切換後立即生效、不需重開
 - riserbotd 改變 `locale` 時，UI 以一般的 `config.changed`（含 `locale`）得知；桌面端的 `config.locale_changed` 待 `agent.schema.json` 定義
 - 後端不產生顯示文字：只送狀態碼與數值，翻譯一律在 UI 端做；唯一例外是天氣描述，riserbotd 依 WMO code 與 `locale` 查表產生，切換語言後立即重新抓取
 - 日曆事件標題照原文顯示，不翻譯
 
 **riserbot-frontend（Slint）**
-- 字串一律用 `@tr("...")`；翻譯來源 `i18n/riserbot_zh_TW.ts`，透過 `scripts/gen-i18n.js` 產生 `.po` 並由 `SLINT_BUNDLE_TRANSLATIONS` 編進執行檔（**目前 `.po` 與中文字型尚未移植完成，`@tr()` 暫顯示英文**）
+- 簡體中文：`i18n/zh_CN.json`（英文 → 簡體；先用 OpenCC `tw2sp` 從繁體轉出，再人工改用語），由 `gen-i18n.js` 產生 `zh_CN.inc` 與 `.po`；星期顯示「周日」
+- 字串一律用 `@tr("...")`；翻譯來源 `i18n/riserbot_zh_TW.ts`，透過 `scripts/gen-i18n.js` 產生 `.po` 並由 `SLINT_BUNDLE_TRANSLATIONS` 編進執行檔（`.po` 翻譯與中文字型已在 Raspberry Pi 3A+ 實機確認可用，使用者回報，2026-12-19）
 - 語言切換由 C++ `I18n` 與 ViewModel 即時切換 Slint 語言綁定；日期、時間、數字由 C++ `TimeFormat` 等工具格式化
 - 字型：Pi OS Lite 沒有中文字型，需安裝 `fonts-noto-cjk`；UI 與圖示字型由 `external/ui-common` 提供
 - 版面：英文字串通常較長，按鈕與標籤要預留寬度或用文字截斷，兩種語言都要在 800×480 上檢查
@@ -252,7 +258,7 @@ sequenceDiagram
 
 ### F8 快速開啟應用程式（計算機、Steam、Discord…）
 - Pi「Apps」頁一格一個應用程式，點一下就在 PC 上開啟；PC 關機時整頁停用並提示
-- **清單與真實路徑只存在桌面端**：清單的編輯、路徑與啟動方式由 CatToolbox 負責。桌面端只把 `{id, name, icon}` 發布給 Pi（上限 24 個），Pi 只回傳 `id`。Pi 被入侵也無法叫 PC 執行任意指令。**實際啟動結果尚無 Windows 實機紀錄**
+- **清單與真實路徑只存在桌面端**：清單的編輯、路徑與啟動方式由 CatToolbox 負責。桌面端只把 `{id, name, icon}` 發布給 Pi（上限 24 個），Pi 只回傳 `id`。Pi 被入侵也無法叫 PC 執行任意指令。快速啟動在實機確認可用（使用者回報，2026-12-19）；`.exe`／`.lnk`／URI 各類項目的實際啟動結果沒有逐項紀錄
 - 只啟動清單內的項目；未知 `id` 回 `unknown_id`；桌面端離線時 Pi 不顯示這頁的可點狀態
 - 訊息見 `riserbot-contracts` 的 `launcher.schema.json`
 
@@ -292,12 +298,13 @@ sequenceDiagram
 ```
 
 ### F10 鎖定畫面
-**尚未實作。** 閒置後進入類似 Always-on display 的畫面：調暗，只顯示時鐘、天氣與通知。
+**2026-12-19 已實作（只在 PC 驗證，未上實機）。** 閒置後進入類似 Always-on display 的畫面：調暗，只顯示時鐘、天氣與通知。
 
 - 設定：「設定 > 系統 > 自動鎖定」`system.lockAfter`：關閉、30 秒、1、2、3、5 分鐘，預設 1 分鐘
 - 進入：超過設定時間沒有觸控就淡入；純黑底、灰白字，背光降到 10%（暫定，需在實機上調整）
 - 內容：時鐘（沿用 `appearance.clockFont`）與日期、目前天氣、通知（今天的下一個行程、進行中的番茄鐘，都沒有就留空）。鎖定中日曆提醒只顯示在通知區，不跳彈窗
 - 解鎖：長按畫面中間 2 秒（按住時顯示進度圓環，提早放手就取消）；其他觸控不穿透到底下的畫面。解鎖後恢復原亮度、關掉 App 畫面與彈窗，回到主畫面。不設密碼
+- 閒置偵測：Slint 沒有「只觀察觸控、不攔截」的元件，所以前端讀 `/dev/input/event*`（`IdleWatcher`，唯讀、非阻塞），有任何輸入就算活動；需要有權限讀這些裝置
 - 實作：閒置計時與畫面在 UI；背光由 riserbotd 寫入，UI 以新的 IPC 訊息 `ui.lock` 通知鎖定狀態。鎖定亮度不套用現有的 30% 下限，不改動 `system.brightness`；UI 斷線時 riserbotd 自動恢復原亮度
 
 ### F11 初始設定
@@ -318,6 +325,11 @@ flowchart LR
     A{"setupDone?"} -->|是| Z["主畫面"]
     A -->|否| B["1 語言"] --> C["2 Wi-Fi<br/>可略過"] --> D["3 PC Token<br/>可略過"] --> E["4 主題"] -->|完成| Z
 ```
+
+### F12 系統更新提示
+- OTA 進行時，畫面最下方的紅色狀態列顯示「系統更新中 N%」；完成顯示「更新已安裝 – 重新啟動後生效」（主色），失敗顯示「系統更新失敗」（10 秒後消失）。後端離線的提示優先
+- riserbotd 連 SWUpdate 的 progress socket（預設 `/tmp/swupdateprog`，環境變數 `RISERBOT_OTA_SOCK` 可改、設空字串停用），只在狀態或百分比改變時推 `system.update`（`state`：`idle`／`updating`／`done`／`failed`，`percent` 0–100），快照裡也有一份
+- 已知限制：socket 路徑與訊息格式依 SWUpdate 2024.12.1 原始碼與編譯驗證，尚未在 riserbot-os 實機跑完整更新
 
 ## 6. 里程碑
 
