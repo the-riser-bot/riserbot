@@ -10,7 +10,7 @@
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
 A monitor-riser desktop assistant built around a Raspberry Pi CM4.
-This repository is the entry point of the project: plan, coding style, history and images. The code, hardware and mechanical design live in [their own repositories](#repositories). See [plan.md](docs/plan.md) for the full plan.
+This repository is the entry point of the project: images and entry links; docs live in [riserbot-doc](https://the-riser-bot.github.io/riserbot-doc/). The code, hardware and mechanical design live in [their own repositories](#repositories). See the [documentation site](https://the-riser-bot.github.io/riserbot-doc/) for the full plan.
 
 ## Features (v1)
 - **Weather**: Open-Meteo, current conditions and 6-day forecast
@@ -53,7 +53,7 @@ flowchart LR
 ## Repositories
 | Repository | Contents |
 |---|---|
-| [riserbot](https://github.com/the-riser-bot/riserbot) | This repository: plan, UI plan, coding style, history, logo and images |
+| [riserbot](https://github.com/the-riser-bot/riserbot) | This repository: logo and images |
 | [riserbot-frontend](https://github.com/the-riser-bot/riserbot-frontend) | Pi UI: Slint views + C++ ViewModels |
 | [riserbot-backend](https://github.com/the-riser-bot/riserbot-backend) | riserbotd, udev and polkit rules |
 | [riserbot-contracts](https://github.com/the-riser-bot/riserbot-contracts) | JSON schemas of the protocol, used by the two code repositories |
@@ -98,4 +98,4 @@ By default `riserbot-frontend` and `riserbot-backend` are cloned next to this re
 | Expansion modules | UI only (mock data), no backend yet |
 | PCIe power-on | Not started |
 
-See milestones M0–M9 in [plan.md](docs/plan.md) §6 and verification details in [history.md](docs/history.md).
+See milestones M0–M9 in [plan](https://the-riser-bot.github.io/riserbot-doc/dev/architecture/) §6 and verification details in [changelog](https://the-riser-bot.github.io/riserbot-doc/changelog/).

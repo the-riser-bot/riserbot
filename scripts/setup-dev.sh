@@ -21,7 +21,7 @@
 # Environment variables (all optional): RISERBOT_WORKSPACE, RISERBOT_FRONTEND_DIR, RISERBOT_BACKEND_DIR,
 #   RISERBOT_FRONTEND_URL, RISERBOT_BACKEND_URL, RISERBOT_BUILD_SUBDIR,
 #   RISERBOT_SDK_DIR (default ~/.local/share/riserbot/slint-sdk), RISERBOT_SLINT_VERSION (default 1.18.1).
-# Not included: the display overlay (/boot/firmware/config.txt; it depends on the board, see docs/plan.md section 3.1).
+# Not included: the display overlay (/boot/firmware/config.txt; it depends on the board, see the architecture docs on the riserbot-doc site).
 
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 

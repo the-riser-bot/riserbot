@@ -10,7 +10,7 @@
 [English](README.md) | 繁體中文
 
 以 Raspberry Pi CM4 為核心的螢幕增高架型桌面助手。
-這個 repo 是專案入口：放規劃、coding style、開發歷程和圖片。程式、硬體和機構設計放在[各自的 repo](#repo-清單)。詳細規劃見 [plan.md](docs/plan.md)。
+這個 repo 是專案入口：放圖片與入口連結，文件在 [riserbot-doc](https://the-riser-bot.github.io/riserbot-doc/zh_TW/)。程式、硬體和機構設計放在[各自的 repo](#repo-清單)。詳細規劃見[文件網站](https://the-riser-bot.github.io/riserbot-doc/zh_TW/)。
 
 ## 功能（v1）
 - **天氣顯示**：Open-Meteo，提供目前天氣與 6 天預報
@@ -98,4 +98,4 @@ git clone --recursive https://github.com/the-riser-bot/riserbot-frontend.git
 | 擴充模組 | 只有畫面（假資料），後端未做 |
 | PCIe 開機 | 未做 |
 
-里程碑（M0–M9）見 [plan.md](docs/plan.md) 第 6 節，各項驗證狀況見 [history.md](docs/history.md)。
+里程碑與目前狀況見[文件網站](https://the-riser-bot.github.io/riserbot-doc/zh_TW/)。
